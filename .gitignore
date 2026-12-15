@@ -221,3 +221,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- Projeto ---
+# Dados da Olist (licenca do Kaggle; baixar conforme data/README.md)
+data/raw/
+# Artefatos gerados pelos scripts
+data/processed/
+data/index/
