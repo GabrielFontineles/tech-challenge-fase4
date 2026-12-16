@@ -2,4 +2,7 @@ pandas==2.3.3
 pyarrow
 matplotlib
 jupyter
+sentence-transformers
+chromadb
+rank-bm25
 pytest
