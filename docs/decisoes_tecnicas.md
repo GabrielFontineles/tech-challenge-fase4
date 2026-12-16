@@ -38,3 +38,26 @@ Registro das principais decisões do projeto, com o motivo e as alternativas con
 - **Dados:** 8.395 documentos (20%) têm até 3 palavras, e 6.799 repetem o texto de outra avaliação. Os mais comuns são "muito bom" (469), "bom" (417) e "recomendo" (368).
 - **Motivo:** são opiniões reais e contam nas perguntas sobre elogios e satisfação. Removê-las distorceria a frequência.
 - **Cuidado na recuperação:** textos genéricos se parecem com muitas perguntas e podem ocupar os primeiros resultados sem trazer informação. A busca deve priorizar avaliações mais informativas, por exemplo agrupando textos idênticos e contando as ocorrências, em vez de repetir o mesmo texto como evidência.
+
+## D7 — Modelo de embeddings: multilingual-e5-base
+
+- **Decisão:** usar o `intfloat/multilingual-e5-base`, rodando localmente.
+- **Teste:** `src/indexing/medir_embeddings.py` comparou o modelo `small` e o `base` em 500 avaliações e em 4 pares de frases. Cada par tem uma pergunta, uma avaliação de mesmo sentido e uma de sentido diferente.
+
+| Modelo | Tempo por avaliação | Base inteira | Pares corretos |
+|---|---|---|---|
+| multilingual-e5-small | 4,4 ms | ~3 min | 3 de 4 |
+| multilingual-e5-base | 15,2 ms | ~11 min | 4 de 4 |
+
+- **Motivo:** o `base` acertou os 4 pares e, em 3 deles, separou melhor as frases. Os 11 minutos rodam uma vez só, então o custo extra é pequeno.
+- **Ressalva:** 4 pares não provam nada sozinhos. A escolha será confirmada pelo conjunto de perguntas de teste da recuperação.
+- **Alternativa descartada:** embeddings por API. Indexar 42 mil textos esbarraria nos limites do nível gratuito e tornaria a base dependente de rede e de chave.
+
+## D8 — Embeddings captam o tema, mas não a polaridade
+
+- **Achado:** nos pares de teste, a diferença entre a frase certa e a de sentido oposto foi mínima. Para "não recebi o produto", o modelo `base` deu 0,879 para "nao recebi meu pedido" e 0,877 para "produto chegou antes do prazo". As duas falam de entrega, e o embedding as vê como quase iguais, mesmo tendo sentidos opostos.
+- **Consequências para o projeto:**
+  - **Busca híbrida:** a busca por palavra-chave (BM25) entra para reforçar termos decisivos como "não recebi".
+  - **Filtro por nota:** perguntas sobre reclamações filtram as notas baixas, e perguntas sobre elogios, as altas. A nota separa a polaridade melhor do que o embedding.
+  - **Reranker:** um modelo que lê a pergunta e a avaliação juntas (cross-encoder) reordena os primeiros resultados. Ele costuma distinguir melhor o sentido do que a comparação de vetores.
+  - **Abstenção:** as similaridades ficam numa faixa estreita (0,81 a 0,90 nos testes). Um limiar fixo de similaridade não serve para decidir se há evidência suficiente, e a decisão precisa usar a pontuação do reranker.
