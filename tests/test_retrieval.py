@@ -174,3 +174,12 @@ def test_texto_repetido_respeita_o_filtro_e_soma_as_duas_buscas():
 def test_busca_sem_resultado_lexical_mantem_as_colunas(buscador):
     r = buscador.buscar("xyzw", k=3)   # palavra inexistente: o BM25 nao acha nada
     assert "rank_bm25" in r.columns and r["rank_bm25"].isna().all()
+
+
+def test_modos_de_busca(buscador):
+    lexical = buscador.buscar("não recebi", k=5, modo="lexical")
+    assert lexical["rank_semantico"].isna().all() and lexical["rank_bm25"].notna().all()
+    semantica = buscador.buscar("não recebi", k=5, modo="semantica")
+    assert semantica["rank_bm25"].isna().all() and semantica["rank_semantico"].notna().all()
+    with pytest.raises(ValueError):
+        buscador.buscar("não recebi", modo="outro")
