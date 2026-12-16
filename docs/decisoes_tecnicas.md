@@ -87,3 +87,41 @@ Registro das principais decisões do projeto, com o motivo e as alternativas con
 - **Risco encontrado nos testes:** numa base pequena, com λ = 0,5, o MMR trocou uma avaliação relevante ("não recebi o produto") por uma irrelevante ("muito bom"), só por ser diferente. A relevância vinda da fusão RRF fica numa faixa estreita (a última posição ainda vale cerca de 45% da primeira), e a penalidade de redundância vence. Em perguntas amplas, isso trocaria evidência boa por evidência fora do tema.
 - **Decisão:** o MMR fica implementado e testado, mas **desligado por padrão**. Ele será reavaliado com o reranker, cuja nota de relevância é mais adequada para equilibrar com a diversidade, e o λ será escolhido pelo conjunto de perguntas de teste. Ajustar olhando uma pergunta só seria sobreajuste.
 - **Comparação:** `buscar.py --diversificar` liga o MMR, para comparar com a ordem da fusão.
+
+## D12 — Avaliação da recuperação com perguntas de teste
+
+- **Decisão:** medir a busca com um conjunto fixo de 32 perguntas (`data/avaliacao/perguntas_teste.json`): 26 no escopo, escritas como um gestor perguntaria e cobrindo os temas da análise exploratória (não recebimento, atraso, entrega incompleta, produto errado, defeito, qualidade, rapidez, nota fiscal, atendimento, reembolso, embalagem, tamanho, autenticidade, frete, preço, troca, transportadora), e 6 fora do escopo, guardadas para testar a abstenção na etapa de geração.
+- **Variações:** algumas perguntas são paráfrases que não usam as palavras do padrão ("Clientes que compraram vários itens e receberam só uma parte"), e várias usam filtros de nota, entrega, período e categoria.
+- **Critério de relevância:** uma avaliação é relevante se o texto, sem acentos e em minúsculas, contém um dos padrões dos temas da pergunta e a nota está na faixa pedida. Os padrões foram calibrados na base: cada pergunta tem de centenas a milhares de avaliações relevantes.
+- **Métricas:** precisão@10, acerto@1, acerto@5, MRR e diversidade (1 − similaridade média entre os resultados).
+- **Comparação:** cinco configurações sobre as mesmas perguntas: só semântica, só BM25, híbrida, e híbrida com MMR (λ = 0,7 e 0,5).
+- **Viés conhecido:** o critério por padrões favorece a busca por palavra-chave e não reconhece paráfrases fora dos padrões. Uma avaliação como "o pedido nunca apareceu" é relevante para "não recebi", mas pode não casar com o padrão. As métricas servem para **comparar configurações** entre si, e não como medida absoluta. Os resultados de cada pergunta ficam salvos em `reports/avaliacao_busca_resultados.csv` para inspeção manual.
+- **Ajuste do critério:** a inspeção da primeira rodada mostrou dois padrões incompletos. `qualidade_boa` não reconhecia o plural ("produtos de qualidade") e `atraso` não reconhecia "não cumpre os prazos" nem "não entregam no prazo". Os padrões foram ampliados (34 e 56 avaliações a mais) **antes** de comparar novas configurações, e todas as configurações foram medidas de novo com o mesmo critério.
+- **Alternativa descartada:** rotular à mão as avaliações relevantes de cada pergunta. Seria mais preciso, mas inviável com milhares de candidatas. A qualidade das respostas finais será avaliada na etapa de geração.
+
+## D13 — Resultados da avaliação da recuperação
+
+26 perguntas no escopo, 10 primeiros resultados, critério da D12:
+
+| Configuração | Precisão@10 | Acerto@1 | Acerto@5 | MRR | Diversidade |
+|---|---|---|---|---|---|
+| Só semântica | 0,658 | 0,692 | 0,962 | 0,811 | 0,087 |
+| Só BM25 | 0,523 | 0,577 | 0,885 | 0,729 | 0,100 |
+| **Híbrida** | **0,727** | **0,769** | **1,000** | **0,847** | 0,091 |
+| Híbrida + MMR (λ = 0,7) | 0,677 | 0,769 | 0,962 | 0,845 | 0,101 |
+| Híbrida + MMR (λ = 0,5) | 0,612 | 0,769 | 0,885 | 0,833 | 0,120 |
+
+- **A busca híbrida é a melhor em todas as métricas de relevância.** Em todas as 26 perguntas, há ao menos uma avaliação relevante entre as 5 primeiras. O resultado é robusto ao viés do critério: o critério favorece o BM25, e mesmo assim o BM25 sozinho ficou em último.
+- **As buscas se complementam.** A semântica vence nas paráfrases ("pedidos que chegaram incompletos": 0,9 contra 0,2 do BM25). O BM25 vence quando a pergunta tem um termo decisivo que o embedding confunde ("atendimento": 0,7 contra 0,0 da semântica).
+- **O MMR fica desligado.** Ele reduz a precisão (de 0,727 para 0,677 e 0,612) e aumenta pouco a diversidade (de 0,091 para 0,120). Isso encerra a questão deixada em aberto na D11.
+
+**Análise dos erros** (inspeção de `reports/avaliacao_busca_resultados.csv`):
+
+| Tipo de erro | Exemplo | Efeito |
+|---|---|---|
+| Palavra genérica arrasta o BM25 | "Há reclamações de pedidos que chegaram incompletos?" trouxe "Meus pedidos não foram entregues" pela palavra "pedidos" | Híbrida 0,4, contra 0,9 da semântica |
+| A semântica se prende a uma palavra da pergunta | "Como os clientes **avaliam** o atendimento" trouxe "como vou **avaliar** se não recebi o produto" | Semântica 0,0 |
+| Desvio para um tema secundário | "pararam de funcionar pouco **tempo** depois" trouxe reclamações sobre **tempo** de entrega | Híbrida 0,3 |
+| O critério deixa passar acertos | Paráfrases fora dos padrões ("o pedido nunca apareceu") | A precisão real é maior que a medida |
+
+- **Próximo passo:** os três primeiros erros vêm de comparar palavras ou vetores de forma isolada. Um reranker (cross-encoder), que lê a pergunta e a avaliação juntas, é a técnica indicada para corrigi-los. Ele será medido com este mesmo conjunto de perguntas.

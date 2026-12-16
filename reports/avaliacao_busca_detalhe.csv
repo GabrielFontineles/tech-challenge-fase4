@@ -1,0 +1,131 @@
+id,pergunta,configuracao,precisao@10,acerto@1,acerto@5,mrr,diversidade
+P01,Quais clientes reclamam que nunca receberam o pedido?,so_semantica,0.4,0.0,1.0,0.5,0.07636749744415283
+P01,Quais clientes reclamam que nunca receberam o pedido?,so_bm25,0.3,0.0,1.0,0.3333333333333333,0.11239045858383179
+P01,Quais clientes reclamam que nunca receberam o pedido?,hibrida,0.6,0.0,1.0,0.5,0.0766710638999939
+P01,Quais clientes reclamam que nunca receberam o pedido?,hibrida_mmr_0.7,0.4,0.0,1.0,0.5,0.11556351184844971
+P01,Quais clientes reclamam que nunca receberam o pedido?,hibrida_mmr_0.5,0.4,0.0,1.0,0.25,0.12543052434921265
+P02,O que dizem os clientes cujo pedido não foi entregue?,so_semantica,0.5,0.0,1.0,0.5,0.08390140533447266
+P02,O que dizem os clientes cujo pedido não foi entregue?,so_bm25,0.7,1.0,1.0,1.0,0.08792489767074585
+P02,O que dizem os clientes cujo pedido não foi entregue?,hibrida,0.9,1.0,1.0,1.0,0.06418025493621826
+P02,O que dizem os clientes cujo pedido não foi entregue?,hibrida_mmr_0.7,0.9,1.0,1.0,1.0,0.06704878807067871
+P02,O que dizem os clientes cujo pedido não foi entregue?,hibrida_mmr_0.5,0.8,1.0,1.0,1.0,0.08192437887191772
+P03,Quais são as reclamações sobre demora na entrega?,so_semantica,1.0,1.0,1.0,1.0,0.07885938882827759
+P03,Quais são as reclamações sobre demora na entrega?,so_bm25,1.0,1.0,1.0,1.0,0.08645492792129517
+P03,Quais são as reclamações sobre demora na entrega?,hibrida,1.0,1.0,1.0,1.0,0.06399679183959961
+P03,Quais são as reclamações sobre demora na entrega?,hibrida_mmr_0.7,1.0,1.0,1.0,1.0,0.06987321376800537
+P03,Quais são as reclamações sobre demora na entrega?,hibrida_mmr_0.5,0.9,1.0,1.0,1.0,0.1250494122505188
+P04,Como os clientes reagem quando a entrega atrasa?,so_semantica,1.0,1.0,1.0,1.0,0.08830201625823975
+P04,Como os clientes reagem quando a entrega atrasa?,so_bm25,0.4,1.0,1.0,1.0,0.1004834771156311
+P04,Como os clientes reagem quando a entrega atrasa?,hibrida,0.7,1.0,1.0,1.0,0.0761762261390686
+P04,Como os clientes reagem quando a entrega atrasa?,hibrida_mmr_0.7,0.6,1.0,1.0,1.0,0.11182397603988647
+P04,Como os clientes reagem quando a entrega atrasa?,hibrida_mmr_0.5,0.5,1.0,1.0,1.0,0.12994331121444702
+P05,O que os clientes reclamaram da entrega no fim de 2017?,so_semantica,0.7,1.0,1.0,1.0,0.05856698751449585
+P05,O que os clientes reclamaram da entrega no fim de 2017?,so_bm25,0.4,0.0,1.0,0.5,0.09813350439071655
+P05,O que os clientes reclamaram da entrega no fim de 2017?,hibrida,0.8,1.0,1.0,1.0,0.07295805215835571
+P05,O que os clientes reclamaram da entrega no fim de 2017?,hibrida_mmr_0.7,0.7,1.0,1.0,1.0,0.0870581865310669
+P05,O que os clientes reclamaram da entrega no fim de 2017?,hibrida_mmr_0.5,0.7,1.0,1.0,1.0,0.10125851631164551
+P06,Há reclamações de pedidos que chegaram incompletos?,so_semantica,0.9,1.0,1.0,1.0,0.08481782674789429
+P06,Há reclamações de pedidos que chegaram incompletos?,so_bm25,0.2,0.0,1.0,0.5,0.1026868224143982
+P06,Há reclamações de pedidos que chegaram incompletos?,hibrida,0.4,0.0,1.0,0.25,0.09526139497756958
+P06,Há reclamações de pedidos que chegaram incompletos?,hibrida_mmr_0.7,0.4,0.0,1.0,0.3333333333333333,0.10249567031860352
+P06,Há reclamações de pedidos que chegaram incompletos?,hibrida_mmr_0.5,0.3,0.0,1.0,0.5,0.12560325860977173
+P07,Clientes que compraram vários itens e receberam só uma parte,so_semantica,0.2,0.0,1.0,0.25,0.09487789869308472
+P07,Clientes que compraram vários itens e receberam só uma parte,so_bm25,0.2,0.0,1.0,0.3333333333333333,0.0848284363746643
+P07,Clientes que compraram vários itens e receberam só uma parte,hibrida,0.4,0.0,1.0,0.25,0.10163593292236328
+P07,Clientes que compraram vários itens e receberam só uma parte,hibrida_mmr_0.7,0.4,0.0,1.0,0.2,0.11966681480407715
+P07,Clientes que compraram vários itens e receberam só uma parte,hibrida_mmr_0.5,0.3,0.0,0.0,0.16666666666666666,0.13251638412475586
+P08,Quais clientes receberam um produto diferente do que compraram?,so_semantica,0.7,1.0,1.0,1.0,0.05768239498138428
+P08,Quais clientes receberam um produto diferente do que compraram?,so_bm25,0.6,1.0,1.0,1.0,0.09383445978164673
+P08,Quais clientes receberam um produto diferente do que compraram?,hibrida,0.7,1.0,1.0,1.0,0.061233341693878174
+P08,Quais clientes receberam um produto diferente do que compraram?,hibrida_mmr_0.7,0.8,1.0,1.0,1.0,0.060920536518096924
+P08,Quais clientes receberam um produto diferente do que compraram?,hibrida_mmr_0.5,0.8,1.0,1.0,1.0,0.07649505138397217
+P09,O que dizem sobre envio do item errado?,so_semantica,0.6,1.0,1.0,1.0,0.0873141884803772
+P09,O que dizem sobre envio do item errado?,so_bm25,0.2,0.0,0.0,0.16666666666666666,0.0929155945777893
+P09,O que dizem sobre envio do item errado?,hibrida,0.7,1.0,1.0,1.0,0.08902353048324585
+P09,O que dizem sobre envio do item errado?,hibrida_mmr_0.7,0.6,1.0,1.0,1.0,0.089996337890625
+P09,O que dizem sobre envio do item errado?,hibrida_mmr_0.5,0.6,1.0,1.0,1.0,0.09194928407669067
+P10,Quais produtos chegaram quebrados ou com defeito?,so_semantica,1.0,1.0,1.0,1.0,0.0749700665473938
+P10,Quais produtos chegaram quebrados ou com defeito?,so_bm25,0.9,1.0,1.0,1.0,0.10650396347045898
+P10,Quais produtos chegaram quebrados ou com defeito?,hibrida,1.0,1.0,1.0,1.0,0.08376336097717285
+P10,Quais produtos chegaram quebrados ou com defeito?,hibrida_mmr_0.7,1.0,1.0,1.0,1.0,0.08199268579483032
+P10,Quais produtos chegaram quebrados ou com defeito?,hibrida_mmr_0.5,0.9,1.0,1.0,1.0,0.1031121015548706
+P11,Reclamações de produtos que pararam de funcionar pouco tempo depois,so_semantica,0.3,0.0,1.0,0.3333333333333333,0.07804948091506958
+P11,Reclamações de produtos que pararam de funcionar pouco tempo depois,so_bm25,0.0,0.0,0.0,0.0,0.11340957880020142
+P11,Reclamações de produtos que pararam de funcionar pouco tempo depois,hibrida,0.3,0.0,1.0,0.2,0.12357693910598755
+P11,Reclamações de produtos que pararam de funcionar pouco tempo depois,hibrida_mmr_0.7,0.1,0.0,0.0,0.1,0.1497650146484375
+P11,Reclamações de produtos que pararam de funcionar pouco tempo depois,hibrida_mmr_0.5,0.1,0.0,0.0,0.1111111111111111,0.15426641702651978
+P12,O que os clientes elogiam na qualidade dos produtos?,so_semantica,0.4,1.0,1.0,1.0,0.0824289321899414
+P12,O que os clientes elogiam na qualidade dos produtos?,so_bm25,0.2,1.0,1.0,1.0,0.09935742616653442
+P12,O que os clientes elogiam na qualidade dos produtos?,hibrida,0.5,0.0,1.0,0.3333333333333333,0.09427887201309204
+P12,O que os clientes elogiam na qualidade dos produtos?,hibrida_mmr_0.7,0.3,0.0,1.0,0.3333333333333333,0.12196356058120728
+P12,O que os clientes elogiam na qualidade dos produtos?,hibrida_mmr_0.5,0.3,0.0,0.0,0.125,0.13569194078445435
+P13,Quais são as críticas à qualidade do material?,so_semantica,0.6,1.0,1.0,1.0,0.10031628608703613
+P13,Quais são as críticas à qualidade do material?,so_bm25,0.3,1.0,1.0,1.0,0.12249636650085449
+P13,Quais são as críticas à qualidade do material?,hibrida,0.6,1.0,1.0,1.0,0.1002926230430603
+P13,Quais são as críticas à qualidade do material?,hibrida_mmr_0.7,0.5,1.0,1.0,1.0,0.10568273067474365
+P13,Quais são as críticas à qualidade do material?,hibrida_mmr_0.5,0.4,1.0,1.0,1.0,0.13232696056365967
+P14,Os clientes elogiam a rapidez da entrega?,so_semantica,0.9,1.0,1.0,1.0,0.08065778017044067
+P14,Os clientes elogiam a rapidez da entrega?,so_bm25,0.7,0.0,1.0,0.5,0.0922924280166626
+P14,Os clientes elogiam a rapidez da entrega?,hibrida,1.0,1.0,1.0,1.0,0.07526755332946777
+P14,Os clientes elogiam a rapidez da entrega?,hibrida_mmr_0.7,0.9,1.0,1.0,1.0,0.09339326620101929
+P14,Os clientes elogiam a rapidez da entrega?,hibrida_mmr_0.5,0.8,1.0,1.0,1.0,0.09923166036605835
+P15,Há problemas com nota fiscal?,so_semantica,1.0,1.0,1.0,1.0,0.1018524169921875
+P15,Há problemas com nota fiscal?,so_bm25,1.0,1.0,1.0,1.0,0.06659054756164551
+P15,Há problemas com nota fiscal?,hibrida,1.0,1.0,1.0,1.0,0.08468151092529297
+P15,Há problemas com nota fiscal?,hibrida_mmr_0.7,1.0,1.0,1.0,1.0,0.08540511131286621
+P15,Há problemas com nota fiscal?,hibrida_mmr_0.5,0.9,1.0,1.0,1.0,0.10491025447845459
+P16,Como os clientes avaliam o atendimento e o contato com a loja?,so_semantica,0.0,0.0,0.0,0.0,0.0892147421836853
+P16,Como os clientes avaliam o atendimento e o contato com a loja?,so_bm25,0.7,0.0,1.0,0.5,0.09690076112747192
+P16,Como os clientes avaliam o atendimento e o contato com a loja?,hibrida,0.5,1.0,1.0,1.0,0.11237293481826782
+P16,Como os clientes avaliam o atendimento e o contato com a loja?,hibrida_mmr_0.7,0.5,1.0,1.0,1.0,0.12457650899887085
+P16,Como os clientes avaliam o atendimento e o contato com a loja?,hibrida_mmr_0.5,0.4,1.0,1.0,1.0,0.1374680995941162
+P17,Clientes reclamam de dificuldade para conseguir reembolso ou cancelar a compra?,so_semantica,1.0,1.0,1.0,1.0,0.072532057762146
+P17,Clientes reclamam de dificuldade para conseguir reembolso ou cancelar a compra?,so_bm25,1.0,1.0,1.0,1.0,0.08683031797409058
+P17,Clientes reclamam de dificuldade para conseguir reembolso ou cancelar a compra?,hibrida,1.0,1.0,1.0,1.0,0.06727361679077148
+P17,Clientes reclamam de dificuldade para conseguir reembolso ou cancelar a compra?,hibrida_mmr_0.7,1.0,1.0,1.0,1.0,0.06727373600006104
+P17,Clientes reclamam de dificuldade para conseguir reembolso ou cancelar a compra?,hibrida_mmr_0.5,1.0,1.0,1.0,1.0,0.11736035346984863
+P18,O que dizem sobre a embalagem dos produtos?,so_semantica,0.7,1.0,1.0,1.0,0.09168940782546997
+P18,O que dizem sobre a embalagem dos produtos?,so_bm25,0.1,1.0,1.0,1.0,0.0989411473274231
+P18,O que dizem sobre a embalagem dos produtos?,hibrida,0.5,1.0,1.0,1.0,0.11836040019989014
+P18,O que dizem sobre a embalagem dos produtos?,hibrida_mmr_0.7,0.4,1.0,1.0,1.0,0.12293952703475952
+P18,O que dizem sobre a embalagem dos produtos?,hibrida_mmr_0.5,0.5,1.0,1.0,1.0,0.13130253553390503
+P19,Há reclamações sobre tamanho ou medidas diferentes do esperado?,so_semantica,0.3,0.0,1.0,0.5,0.08797347545623779
+P19,Há reclamações sobre tamanho ou medidas diferentes do esperado?,so_bm25,0.8,1.0,1.0,1.0,0.11099183559417725
+P19,Há reclamações sobre tamanho ou medidas diferentes do esperado?,hibrida,0.7,1.0,1.0,1.0,0.09884786605834961
+P19,Há reclamações sobre tamanho ou medidas diferentes do esperado?,hibrida_mmr_0.7,0.6,1.0,1.0,1.0,0.10642987489700317
+P19,Há reclamações sobre tamanho ou medidas diferentes do esperado?,hibrida_mmr_0.5,0.6,1.0,1.0,1.0,0.13384562730789185
+P20,Clientes suspeitam de produtos falsificados ou não originais?,so_semantica,0.6,1.0,1.0,1.0,0.09495025873184204
+P20,Clientes suspeitam de produtos falsificados ou não originais?,so_bm25,0.4,0.0,1.0,0.5,0.13653969764709473
+P20,Clientes suspeitam de produtos falsificados ou não originais?,hibrida,0.7,1.0,1.0,1.0,0.12495315074920654
+P20,Clientes suspeitam de produtos falsificados ou não originais?,hibrida_mmr_0.7,0.7,1.0,1.0,1.0,0.13202184438705444
+P20,Clientes suspeitam de produtos falsificados ou não originais?,hibrida_mmr_0.5,0.5,1.0,1.0,1.0,0.16061925888061523
+P21,O que os clientes acham do valor do frete?,so_semantica,1.0,1.0,1.0,1.0,0.09159934520721436
+P21,O que os clientes acham do valor do frete?,so_bm25,0.9,1.0,1.0,1.0,0.10575181245803833
+P21,O que os clientes acham do valor do frete?,hibrida,1.0,1.0,1.0,1.0,0.09057193994522095
+P21,O que os clientes acham do valor do frete?,hibrida_mmr_0.7,1.0,1.0,1.0,1.0,0.09057199954986572
+P21,O que os clientes acham do valor do frete?,hibrida_mmr_0.5,1.0,1.0,1.0,1.0,0.10333794355392456
+P22,Os clientes consideram que os produtos têm bom custo-benefício?,so_semantica,0.2,0.0,1.0,0.5,0.08279520273208618
+P22,Os clientes consideram que os produtos têm bom custo-benefício?,so_bm25,0.5,1.0,1.0,1.0,0.09957557916641235
+P22,Os clientes consideram que os produtos têm bom custo-benefício?,hibrida,0.5,1.0,1.0,1.0,0.08931970596313477
+P22,Os clientes consideram que os produtos têm bom custo-benefício?,hibrida_mmr_0.7,0.5,1.0,1.0,1.0,0.10241031646728516
+P22,Os clientes consideram que os produtos têm bom custo-benefício?,hibrida_mmr_0.5,0.4,1.0,1.0,1.0,0.1097179651260376
+P23,"O que os clientes de cama, mesa e banho mais elogiam?",so_semantica,0.7,1.0,1.0,1.0,0.1275576949119568
+P23,"O que os clientes de cama, mesa e banho mais elogiam?",so_bm25,0.4,0.0,1.0,0.5,0.1094897985458374
+P23,"O que os clientes de cama, mesa e banho mais elogiam?",hibrida,0.7,1.0,1.0,1.0,0.1132240891456604
+P23,"O que os clientes de cama, mesa e banho mais elogiam?",hibrida_mmr_0.7,0.7,1.0,1.0,1.0,0.11322420835494995
+P23,"O que os clientes de cama, mesa e banho mais elogiam?",hibrida_mmr_0.5,0.6,1.0,1.0,1.0,0.12050807476043701
+P24,Quais as principais reclamações sobre produtos de informática?,so_semantica,0.7,0.0,1.0,0.5,0.10747754573822021
+P24,Quais as principais reclamações sobre produtos de informática?,so_bm25,0.8,1.0,1.0,1.0,0.1137704849243164
+P24,Quais as principais reclamações sobre produtos de informática?,hibrida,0.9,0.0,1.0,0.5,0.09344178438186646
+P24,Quais as principais reclamações sobre produtos de informática?,hibrida_mmr_0.7,0.9,0.0,1.0,0.5,0.09912776947021484
+P24,Quais as principais reclamações sobre produtos de informática?,hibrida_mmr_0.5,0.8,0.0,1.0,0.5,0.1237594485282898
+P25,Clientes conseguem trocar produtos com problema?,so_semantica,0.9,1.0,1.0,1.0,0.08098596334457397
+P25,Clientes conseguem trocar produtos com problema?,so_bm25,0.1,0.0,0.0,0.125,0.09349477291107178
+P25,Clientes conseguem trocar produtos com problema?,hibrida,0.8,1.0,1.0,1.0,0.08644121885299683
+P25,Clientes conseguem trocar produtos com problema?,hibrida_mmr_0.7,0.7,1.0,1.0,1.0,0.1011548638343811
+P25,Clientes conseguem trocar produtos com problema?,hibrida_mmr_0.5,0.5,1.0,1.0,1.0,0.13238024711608887
+P26,Há reclamações sobre os Correios ou a transportadora?,so_semantica,0.8,1.0,1.0,1.0,0.10994017124176025
+P26,Há reclamações sobre os Correios ou a transportadora?,so_bm25,0.8,1.0,1.0,1.0,0.0986325740814209
+P26,Há reclamações sobre os Correios ou a transportadora?,hibrida,1.0,1.0,1.0,1.0,0.09890812635421753
+P26,Há reclamações sobre os Correios ou a transportadora?,hibrida_mmr_0.7,1.0,1.0,1.0,1.0,0.09927070140838623
+P26,Há reclamações sobre os Correios ou a transportadora?,hibrida_mmr_0.5,0.9,1.0,1.0,1.0,0.13095992803573608
