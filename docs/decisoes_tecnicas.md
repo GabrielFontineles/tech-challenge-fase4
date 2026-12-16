@@ -38,3 +38,52 @@ Registro das principais decisões do projeto, com o motivo e as alternativas con
 - **Dados:** 8.395 documentos (20%) têm até 3 palavras, e 6.799 repetem o texto de outra avaliação. Os mais comuns são "muito bom" (469), "bom" (417) e "recomendo" (368).
 - **Motivo:** são opiniões reais e contam nas perguntas sobre elogios e satisfação. Removê-las distorceria a frequência.
 - **Cuidado na recuperação:** textos genéricos se parecem com muitas perguntas e podem ocupar os primeiros resultados sem trazer informação. A busca deve priorizar avaliações mais informativas, por exemplo agrupando textos idênticos e contando as ocorrências, em vez de repetir o mesmo texto como evidência.
+
+## D7 — Modelo de embeddings: multilingual-e5-base
+
+- **Decisão:** usar o `intfloat/multilingual-e5-base`, rodando localmente.
+- **Teste:** `src/indexing/medir_embeddings.py` comparou o modelo `small` e o `base` em 500 avaliações e em 4 pares de frases. Cada par tem uma pergunta, uma avaliação de mesmo sentido e uma de sentido diferente.
+
+| Modelo | Tempo por avaliação | Base inteira | Pares corretos |
+|---|---|---|---|
+| multilingual-e5-small | 4,4 ms | ~3 min | 3 de 4 |
+| multilingual-e5-base | 15,2 ms | ~11 min | 4 de 4 |
+
+- **Motivo:** o `base` acertou os 4 pares e, em 3 deles, separou melhor as frases. Os 11 minutos rodam uma vez só, então o custo extra é pequeno.
+- **Ressalva:** 4 pares não provam nada sozinhos. A escolha será confirmada pelo conjunto de perguntas de teste da recuperação.
+- **Alternativa descartada:** embeddings por API. Indexar 42 mil textos esbarraria nos limites do nível gratuito e tornaria a base dependente de rede e de chave.
+
+## D8 — Embeddings captam o tema, mas não a polaridade
+
+- **Achado:** nos pares de teste, a diferença entre a frase certa e a de sentido oposto foi mínima. Para "não recebi o produto", o modelo `base` deu 0,879 para "nao recebi meu pedido" e 0,877 para "produto chegou antes do prazo". As duas falam de entrega, e o embedding as vê como quase iguais, mesmo tendo sentidos opostos.
+- **Consequências para o projeto:**
+  - **Busca híbrida:** a busca por palavra-chave (BM25) entra para reforçar termos decisivos como "não recebi".
+  - **Filtro por nota:** perguntas sobre reclamações filtram as notas baixas, e perguntas sobre elogios, as altas. A nota separa a polaridade melhor do que o embedding.
+  - **Reranker:** um modelo que lê a pergunta e a avaliação juntas (cross-encoder) reordena os primeiros resultados. Ele costuma distinguir melhor o sentido do que a comparação de vetores.
+  - **Abstenção:** as similaridades ficam numa faixa estreita (0,81 a 0,90 nos testes). Um limiar fixo de similaridade não serve para decidir se há evidência suficiente, e a decisão precisa usar a pontuação do reranker.
+
+## D9 — Banco vetorial: ChromaDB local
+
+- **Decisão:** guardar os embeddings no ChromaDB, em disco (`data/index/chroma`), com distância de cosseno e os metadados de cada avaliação.
+- **Motivo:** roda localmente, sem servidor nem conta, e filtra por metadados na própria busca vetorial (nota, entrega, categoria, estado e período). Com 42 mil documentos, a busca leva frações de segundo.
+- **Detalhe:** o ChromaDB só compara números em filtros de intervalo. Por isso o mês da compra também é gravado como número (`ano_mes_num`, por exemplo 201803).
+- **Reprodutibilidade:** os vetores ficam salvos em `data/index/embeddings.npy`. O índice pode ser recriado em cerca de um minuto, sem recalcular os embeddings (`build_index.py --reusar`).
+- **Alternativa descartada:** FAISS. É mais rápido em bases muito grandes, mas não filtra por metadados, e isso teria de ser feito à parte.
+
+## D10 — Busca híbrida com Reciprocal Rank Fusion
+
+- **Decisão:** cada pergunta roda duas buscas com os mesmos filtros, uma semântica (embeddings) e uma por palavra-chave (BM25 sobre o texto sem acentos). As duas listas de 100 candidatos são fundidas por Reciprocal Rank Fusion (RRF), em que cada avaliação soma 1 / (60 + posição) em cada lista.
+- **Motivo:** as buscas se complementam. A semântica encontra paráfrases ("o pedido demorou muito" para "entrega atrasada"), mas mal distingue polaridade (D8). O BM25 encontra termos decisivos ("não recebi"), com ou sem acento. O RRF usa só as posições, então as escalas diferentes (cosseno e BM25) não precisam ser calibradas, e quem aparece bem nas duas listas sobe.
+- **Textos idênticos:** são agrupados no resultado, que mostra quantas avaliações têm o mesmo texto (D6). Isso evita dez resultados iguais a "não recebi o produto" e preserva a informação de frequência. O agrupamento acontece na busca, e não no índice, para que cada avaliação mantenha os próprios metadados nos filtros.
+
+## D11 — Textos repetidos e diversidade na busca
+
+- **Problema 1, repetidos ocupando a lista:** na pergunta "não recebi o produto", ~104 avaliações dizem exatamente isso. Elas ocupavam a lista de 100 candidatos da busca semântica e, depois de agrupadas, viravam um único resultado. A busca semântica contribuía com 1 avaliação.
+- **Correção 1:** cada busca pede 5 vezes mais resultados e mantém os 100 primeiros **textos diferentes**.
+- **Problema 2, fusão por avaliação e não por texto:** as duas buscas podiam guardar avaliações diferentes com o mesmo texto. Na fusão, contavam como duas avaliações, cada uma pontuando numa lista só, e a pontuação combinada se perdia. O texto mais comum ("não recebi o produto", 104 avaliações) caiu para fora do top 10.
+- **Correção 2:** cada texto tem um representante, escolhido entre as avaliações que passam nos filtros. As duas buscas usam o mesmo representante, e a fusão soma os pontos das duas listas. Com isso, "não recebi o produto" voltou ao 1º lugar, com posição 1 na semântica e 13 no BM25, e o resultado mostra quantas avaliações têm cada texto (104, 44, 15...). Um teste cobre os dois problemas.
+- **Diversificação com MMR:** o resultado final passa pelo *Maximal Marginal Relevance*. Cada posição recebe a avaliação que maximiza `λ × relevância − (1 − λ) × semelhança com as já escolhidas`. Como os embeddings E5 ficam numa faixa estreita de similaridade (D8), a semelhança é reescalada para 0–1 entre os candidatos.
+- **O que o teste com os vetores reais mostrou:** para "não recebi o produto", com λ = 0,7 ou 0,5, o MMR apenas reordena os mesmos resultados, porque os 100 candidatos são todos variações da mesma reclamação. Com λ = 0,3, aparecem desdobramentos (entrega parcial, produto diferente do anúncio).
+- **Risco encontrado nos testes:** numa base pequena, com λ = 0,5, o MMR trocou uma avaliação relevante ("não recebi o produto") por uma irrelevante ("muito bom"), só por ser diferente. A relevância vinda da fusão RRF fica numa faixa estreita (a última posição ainda vale cerca de 45% da primeira), e a penalidade de redundância vence. Em perguntas amplas, isso trocaria evidência boa por evidência fora do tema.
+- **Decisão:** o MMR fica implementado e testado, mas **desligado por padrão**. Ele será reavaliado com o reranker, cuja nota de relevância é mais adequada para equilibrar com a diversidade, e o λ será escolhido pelo conjunto de perguntas de teste. Ajustar olhando uma pergunta só seria sobreajuste.
+- **Comparação:** `buscar.py --diversificar` liga o MMR, para comparar com a ordem da fusão.
