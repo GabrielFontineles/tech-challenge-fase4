@@ -202,7 +202,11 @@ class Buscador:
         return np.asarray([por_id[i] for i in ids], dtype=np.float32)
 
     def buscar(self, pergunta: str, k: int = 10, filtros: Optional[Filtros] = None,
-               n_candidatos: int = CANDIDATOS_POR_BUSCA, diversificar: bool = False) -> pd.DataFrame:
+               n_candidatos: int = CANDIDATOS_POR_BUSCA, diversificar: bool = False,
+               modo: str = "hibrida", lambda_mmr: float = MMR_LAMBDA) -> pd.DataFrame:
+        """modo: "hibrida" (padrao), "semantica" ou "lexical" (BM25), para comparacao."""
+        if modo not in ("hibrida", "semantica", "lexical"):
+            raise ValueError(f"modo invalido: {modo}")
         filtros = filtros or Filtros()
         mascara = filtros.mascara(self.docs)
         if not mascara.any():
@@ -212,8 +216,12 @@ class Buscador:
         representantes = self._representantes(mascara)
         semantica = self.busca_semantica(pergunta, filtros, n, int(mascara.sum()), representantes)
         lexical = self.busca_lexical(pergunta, mascara, n, representantes)
-        fusao = fundir_rrf({"semantico": semantica["review_id"].tolist(),
-                            "bm25": lexical["review_id"].tolist()})
+        listas = {"semantico": semantica["review_id"].tolist(), "bm25": lexical["review_id"].tolist()}
+        if modo == "semantica":
+            listas.pop("bm25")
+        elif modo == "lexical":
+            listas.pop("semantico")
+        fusao = fundir_rrf(listas)
         fusao = fusao.merge(semantica, on="review_id", how="left").merge(lexical, on="review_id", how="left")
         for coluna in ["rank_semantico", "rank_bm25"]:   # uma das buscas pode nao ter achado nada
             if coluna not in fusao:
@@ -231,6 +239,6 @@ class Buscador:
         if diversificar and len(fusao) > k:
             candidatos = fusao.head(MMR_CANDIDATOS)
             relevancia = (candidatos["score_rrf"] / candidatos["score_rrf"].max()).to_numpy()
-            ordem = mmr(relevancia, self.vetores(candidatos["review_id"].tolist()), k)
+            ordem = mmr(relevancia, self.vetores(candidatos["review_id"].tolist()), k, lambda_mmr)
             return candidatos.iloc[ordem].reset_index(drop=True)
         return fusao.head(k).reset_index(drop=True)
