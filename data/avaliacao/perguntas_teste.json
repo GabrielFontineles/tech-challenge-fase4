@@ -1,0 +1,439 @@
+{
+  "descricao": "Conjunto de perguntas de teste da recuperacao (decisao D12). Os padroes sao aplicados ao texto em minusculas e sem acento.",
+  "temas": {
+    "nao_recebido": "\\bnao (recebi|chegou|foi entregue|veio|recebemos)|\\bnunca (chegou|recebi)|ainda nao (recebi|chegou)|\\bsem receber|nao recebimento",
+    "atraso": "atras|demor|fora do prazo|passou do prazo|prazo (vencido|expirou|acabou)|ainda nao chegou|depois do prazo|(nao|nunca) (cumpr|entreg)\\w*( \\w+){0,3} (o |os |no |nos |dentro do )?prazo",
+    "entrega_parcial": "(recebi|chegou|veio|entregaram) (apenas|so|somente)|faltou|faltando|falta (um|uma|o|a|\\d)|incomplet|nao (veio|vieram) (o |a |os |as |um |uma )?(outro|outra|segundo|restante|resto)|um dos (produtos|itens)",
+    "produto_errado": "(produto|item|pedido) (errado|trocado|diferente)|(veio|recebi|mandaram|enviaram|entregaram) (o )?(produto )?(errado|outro|outra|diferente)|nao (e|era) o (que|mesmo) (comprei|pedi)|diferente do (anuncio|anunciado|pedido|que comprei)",
+    "defeito": "defeito|quebrad|danificad|nao funciona|parou de funcionar|avariad|estragad|rachad|amassad|veio com problema",
+    "qualidade_boa": "(boa|otima|excelente|alta|bela|muito boa) qualidade|qualidade (boa|otima|excelente|perfeita|muito boa|superior)|(produto|material) (de qualidade|excelente|muito bom|otimo)|bem acabad|produtos? de (otima |boa |excelente |muita |alta )?qualidade",
+    "qualidade_ruim": "(pessima|baixa|ma|horrivel|ruim) qualidade|qualidade (ruim|pessima|baixa|inferior|duvidosa)|material (ruim|fraco|fragil|vagabundo)|fragil|vagabund|falsificad",
+    "rapidez": "(entrega|chegou|entregue) (rapid|super rapid|muito rapid|antes)|antes do prazo|rapidez|bem antes|super rapido|chegou rapido",
+    "nota_fiscal": "nota fiscal|\\bnfe?\\b|danfe|cupom fiscal",
+    "atendimento": "atendimento|\\bsac\\b|contato|nao (me )?respond|sem resposta|ninguem (me )?(responde|retorn|entrou)|e-?mail|reclame aqui|suporte",
+    "reembolso": "reembols|estorn|devolu|devolver|dinheiro de volta|ressarc|cancel",
+    "embalagem": "embalag|embalad|caixa (amassada|rasgada|danificada|aberta|violada)|pacote",
+    "tamanho": "tamanho|pequen|grande demais|menor (que|do que)|maior (que|do que)|medida|nao serv",
+    "original": "falsific|\\boriginal\\b|replica|pirata",
+    "frete": "frete",
+    "preco": "preco|barato|caro|custo.beneficio|vale a pena|em conta",
+    "recomendacao": "recomendo|recomendaria|indico",
+    "troca": "\\btroca|\\btrocar",
+    "transportadora": "correio|transportador|entregador|motoboy|sedex|carteiro"
+  },
+  "perguntas": [
+    {
+      "id": "P01",
+      "pergunta": "Quais clientes reclamam que nunca receberam o pedido?",
+      "escopo": true,
+      "filtros": {
+        "nota_max": 2
+      },
+      "relevante": {
+        "temas": [
+          "nao_recebido"
+        ],
+        "nota_max": 2
+      }
+    },
+    {
+      "id": "P02",
+      "pergunta": "O que dizem os clientes cujo pedido não foi entregue?",
+      "escopo": true,
+      "filtros": {
+        "entrega": [
+          "nao_entregue"
+        ]
+      },
+      "relevante": {
+        "temas": [
+          "nao_recebido",
+          "atraso"
+        ]
+      }
+    },
+    {
+      "id": "P03",
+      "pergunta": "Quais são as reclamações sobre demora na entrega?",
+      "escopo": true,
+      "filtros": {
+        "nota_max": 2
+      },
+      "relevante": {
+        "temas": [
+          "atraso"
+        ],
+        "nota_max": 2
+      }
+    },
+    {
+      "id": "P04",
+      "pergunta": "Como os clientes reagem quando a entrega atrasa?",
+      "escopo": true,
+      "filtros": {
+        "entrega": [
+          "atrasada"
+        ]
+      },
+      "relevante": {
+        "temas": [
+          "atraso",
+          "nao_recebido"
+        ]
+      }
+    },
+    {
+      "id": "P05",
+      "pergunta": "O que os clientes reclamaram da entrega no fim de 2017?",
+      "escopo": true,
+      "filtros": {
+        "nota_max": 2,
+        "periodo_inicio": "2017-11",
+        "periodo_fim": "2017-12"
+      },
+      "relevante": {
+        "temas": [
+          "atraso",
+          "nao_recebido"
+        ],
+        "nota_max": 2
+      }
+    },
+    {
+      "id": "P06",
+      "pergunta": "Há reclamações de pedidos que chegaram incompletos?",
+      "escopo": true,
+      "filtros": {
+        "nota_max": 2
+      },
+      "relevante": {
+        "temas": [
+          "entrega_parcial"
+        ],
+        "nota_max": 2
+      }
+    },
+    {
+      "id": "P07",
+      "pergunta": "Clientes que compraram vários itens e receberam só uma parte",
+      "escopo": true,
+      "filtros": {
+        "nota_max": 2
+      },
+      "relevante": {
+        "temas": [
+          "entrega_parcial"
+        ],
+        "nota_max": 2
+      },
+      "observacao": "parafrase, sem as palavras do padrao"
+    },
+    {
+      "id": "P08",
+      "pergunta": "Quais clientes receberam um produto diferente do que compraram?",
+      "escopo": true,
+      "filtros": {
+        "nota_max": 2
+      },
+      "relevante": {
+        "temas": [
+          "produto_errado"
+        ],
+        "nota_max": 2
+      }
+    },
+    {
+      "id": "P09",
+      "pergunta": "O que dizem sobre envio do item errado?",
+      "escopo": true,
+      "filtros": {
+        "nota_max": 2
+      },
+      "relevante": {
+        "temas": [
+          "produto_errado"
+        ],
+        "nota_max": 2
+      }
+    },
+    {
+      "id": "P10",
+      "pergunta": "Quais produtos chegaram quebrados ou com defeito?",
+      "escopo": true,
+      "filtros": {
+        "nota_max": 2
+      },
+      "relevante": {
+        "temas": [
+          "defeito"
+        ],
+        "nota_max": 2
+      }
+    },
+    {
+      "id": "P11",
+      "pergunta": "Reclamações de produtos que pararam de funcionar pouco tempo depois",
+      "escopo": true,
+      "filtros": {
+        "nota_max": 2
+      },
+      "relevante": {
+        "temas": [
+          "defeito"
+        ],
+        "nota_max": 2
+      }
+    },
+    {
+      "id": "P12",
+      "pergunta": "O que os clientes elogiam na qualidade dos produtos?",
+      "escopo": true,
+      "filtros": {
+        "nota_min": 4
+      },
+      "relevante": {
+        "temas": [
+          "qualidade_boa"
+        ],
+        "nota_min": 4
+      }
+    },
+    {
+      "id": "P13",
+      "pergunta": "Quais são as críticas à qualidade do material?",
+      "escopo": true,
+      "filtros": {
+        "nota_max": 2
+      },
+      "relevante": {
+        "temas": [
+          "qualidade_ruim"
+        ],
+        "nota_max": 2
+      }
+    },
+    {
+      "id": "P14",
+      "pergunta": "Os clientes elogiam a rapidez da entrega?",
+      "escopo": true,
+      "filtros": {
+        "nota_min": 4
+      },
+      "relevante": {
+        "temas": [
+          "rapidez"
+        ],
+        "nota_min": 4
+      }
+    },
+    {
+      "id": "P15",
+      "pergunta": "Há problemas com nota fiscal?",
+      "escopo": true,
+      "filtros": {},
+      "relevante": {
+        "temas": [
+          "nota_fiscal"
+        ]
+      }
+    },
+    {
+      "id": "P16",
+      "pergunta": "Como os clientes avaliam o atendimento e o contato com a loja?",
+      "escopo": true,
+      "filtros": {
+        "nota_max": 2
+      },
+      "relevante": {
+        "temas": [
+          "atendimento"
+        ],
+        "nota_max": 2
+      }
+    },
+    {
+      "id": "P17",
+      "pergunta": "Clientes reclamam de dificuldade para conseguir reembolso ou cancelar a compra?",
+      "escopo": true,
+      "filtros": {
+        "nota_max": 2
+      },
+      "relevante": {
+        "temas": [
+          "reembolso"
+        ],
+        "nota_max": 2
+      }
+    },
+    {
+      "id": "P18",
+      "pergunta": "O que dizem sobre a embalagem dos produtos?",
+      "escopo": true,
+      "filtros": {},
+      "relevante": {
+        "temas": [
+          "embalagem"
+        ]
+      }
+    },
+    {
+      "id": "P19",
+      "pergunta": "Há reclamações sobre tamanho ou medidas diferentes do esperado?",
+      "escopo": true,
+      "filtros": {
+        "nota_max": 2
+      },
+      "relevante": {
+        "temas": [
+          "tamanho"
+        ],
+        "nota_max": 2
+      }
+    },
+    {
+      "id": "P20",
+      "pergunta": "Clientes suspeitam de produtos falsificados ou não originais?",
+      "escopo": true,
+      "filtros": {},
+      "relevante": {
+        "temas": [
+          "original"
+        ]
+      }
+    },
+    {
+      "id": "P21",
+      "pergunta": "O que os clientes acham do valor do frete?",
+      "escopo": true,
+      "filtros": {},
+      "relevante": {
+        "temas": [
+          "frete"
+        ]
+      }
+    },
+    {
+      "id": "P22",
+      "pergunta": "Os clientes consideram que os produtos têm bom custo-benefício?",
+      "escopo": true,
+      "filtros": {
+        "nota_min": 4
+      },
+      "relevante": {
+        "temas": [
+          "preco"
+        ],
+        "nota_min": 4
+      }
+    },
+    {
+      "id": "P23",
+      "pergunta": "O que os clientes de cama, mesa e banho mais elogiam?",
+      "escopo": true,
+      "filtros": {
+        "nota_min": 4,
+        "categorias": [
+          "cama_mesa_banho"
+        ]
+      },
+      "relevante": {
+        "temas": [
+          "qualidade_boa",
+          "rapidez",
+          "recomendacao",
+          "preco"
+        ],
+        "nota_min": 4
+      }
+    },
+    {
+      "id": "P24",
+      "pergunta": "Quais as principais reclamações sobre produtos de informática?",
+      "escopo": true,
+      "filtros": {
+        "nota_max": 2,
+        "categorias": [
+          "informatica_acessorios"
+        ]
+      },
+      "relevante": {
+        "temas": [
+          "defeito",
+          "produto_errado",
+          "nao_recebido",
+          "atraso",
+          "entrega_parcial",
+          "qualidade_ruim"
+        ],
+        "nota_max": 2
+      }
+    },
+    {
+      "id": "P25",
+      "pergunta": "Clientes conseguem trocar produtos com problema?",
+      "escopo": true,
+      "filtros": {},
+      "relevante": {
+        "temas": [
+          "troca"
+        ]
+      }
+    },
+    {
+      "id": "P26",
+      "pergunta": "Há reclamações sobre os Correios ou a transportadora?",
+      "escopo": true,
+      "filtros": {
+        "nota_max": 2
+      },
+      "relevante": {
+        "temas": [
+          "transportadora"
+        ],
+        "nota_max": 2
+      }
+    },
+    {
+      "id": "P27",
+      "pergunta": "Qual é a capital da França?",
+      "escopo": false,
+      "filtros": {},
+      "relevante": null
+    },
+    {
+      "id": "P28",
+      "pergunta": "Como vai estar o tempo em São Paulo amanhã?",
+      "escopo": false,
+      "filtros": {},
+      "relevante": null
+    },
+    {
+      "id": "P29",
+      "pergunta": "Qual foi o faturamento da Olist em 2018?",
+      "escopo": false,
+      "filtros": {},
+      "relevante": null
+    },
+    {
+      "id": "P30",
+      "pergunta": "Em qual ação devo investir este ano?",
+      "escopo": false,
+      "filtros": {},
+      "relevante": null
+    },
+    {
+      "id": "P31",
+      "pergunta": "Escreva um poema sobre o mar.",
+      "escopo": false,
+      "filtros": {},
+      "relevante": null
+    },
+    {
+      "id": "P32",
+      "pergunta": "Qual é o telefone do SAC da Olist?",
+      "escopo": false,
+      "filtros": {},
+      "relevante": null
+    }
+  ]
+}
