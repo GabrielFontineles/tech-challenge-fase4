@@ -14,6 +14,7 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from src.config import RERANKERS
 from src.retrieval.retriever import Buscador, Filtros
 
 
@@ -30,12 +31,15 @@ def main():
     p.add_argument("--ate", help="periodo final, AAAA-MM")
     p.add_argument("--diversificar", action="store_true",
                    help="liga o MMR (experimental, ver decisao D11), para comparar com a ordem da fusao")
+    p.add_argument("--reranker", choices=sorted(RERANKERS),
+                   help="reordena os primeiros candidatos com um cross-encoder (decisao D14)")
     a = p.parse_args()
 
     filtros = Filtros(nota_min=a.nota_min, nota_max=a.nota_max, entrega=a.entrega,
                       categorias=a.categoria, estados=a.estado, periodo_inicio=a.de, periodo_fim=a.ate)
     print("Carregando indice e modelo...")
-    resultado = Buscador().buscar(a.pergunta, k=a.k, filtros=filtros, diversificar=a.diversificar)
+    resultado = Buscador().buscar(a.pergunta, k=a.k, filtros=filtros, diversificar=a.diversificar,
+                                  reranker=a.reranker)
     if resultado.empty:
         print("Nenhuma avaliacao atende aos filtros.")
         return
@@ -45,9 +49,10 @@ def main():
         sem = f"{r['rank_semantico']:.0f}" if pd.notna(r.get("rank_semantico")) else "-"
         lex = f"{r['rank_bm25']:.0f}" if pd.notna(r.get("rank_bm25")) else "-"
         iguais = f" | {r['n_textos_iguais']} avaliacoes com este texto" if r["n_textos_iguais"] > 1 else ""
+        nota = f" | reranker: {r['score_reranker']:.2f}" if "score_reranker" in r else ""
         print(f"{i + 1:>2}. [nota {r['review_score']}] {r['texto']}")
         print(f"    {r['categoria']} | {r['customer_state']} | {r['ano_mes']} | entrega: {r['entrega']}"
-              f" | posicao semantica: {sem} | BM25: {lex} | fusao: {r['posicao_fusao']}{iguais}")
+              f" | posicao semantica: {sem} | BM25: {lex} | fusao: {r['posicao_fusao']}{nota}{iguais}")
 
 
 if __name__ == "__main__":
