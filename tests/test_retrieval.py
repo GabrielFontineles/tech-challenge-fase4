@@ -183,3 +183,28 @@ def test_modos_de_busca(buscador):
     assert semantica["rank_bm25"].isna().all() and semantica["rank_semantico"].notna().all()
     with pytest.raises(ValueError):
         buscador.buscar("não recebi", modo="outro")
+
+
+def reranker_teste(pares):
+    """Nota = quantas palavras da pergunta aparecem no texto (sem acento)."""
+    return [len(set(tokenizar(p)) & set(tokenizar(t))) for p, t in pares]
+
+
+def test_reranker_reordena_e_guarda_a_nota(docs):
+    colecao = gravar_chroma(chromadb.EphemeralClient(), docs["review_id"].tolist(),
+                            np.vstack([embedding_teste(t) for t in docs["texto"]]),
+                            docs["texto"].tolist(), metadados(docs), colecao="rerank")
+    b = Buscador(docs=docs, colecao=colecao, codificar=embedding_teste,
+                 rerankers={"teste": reranker_teste})
+    r = b.buscar("entrega atrasada demorou", k=3, reranker="teste")
+    assert r["texto"].iloc[0] == "Entrega atrasada, demorou demais"
+    assert r["score_reranker"].is_monotonic_decreasing
+    assert "posicao_fusao" in r.columns
+
+    # So os n_rerank primeiros da fusao sao reavaliados
+    assert len(b.buscar("produto", k=10, reranker="teste", n_rerank=3)) == 3
+
+
+def test_reranker_desconhecido(buscador):
+    with pytest.raises(ValueError):
+        buscador.buscar("produto", reranker="nao_existe")

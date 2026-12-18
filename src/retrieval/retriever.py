@@ -14,8 +14,11 @@ lista. So a posicao importa, entao as escalas diferentes das duas buscas
 Os mesmos filtros de metadados (nota, situacao da entrega, categoria, estado e
 periodo) sao aplicados nas duas buscas. Textos identicos sao agrupados dentro
 de cada busca, antes da fusao, com a contagem de quantas avaliacoes tem aquele
-texto (decisao D6). O MMR, que diversifica o resultado, esta implementado mas
-desligado por padrao ate ser avaliado com o reranker (decisao D11).
+texto (decisao D6).
+
+Opcionalmente, um reranker (cross-encoder) le a pergunta e cada um dos primeiros
+candidatos juntos e reordena pela relevancia (decisao D14). O MMR, que
+diversifica o resultado, esta implementado mas desligado (decisoes D11 e D13).
 """
 
 import re
@@ -28,7 +31,8 @@ import pandas as pd
 from rank_bm25 import BM25Okapi
 
 from src.config import (CANDIDATOS_POR_BUSCA, CHROMA_DIR, COLECAO, DOCS_PATH, FATOR_SOBRA,
-                        MMR_CANDIDATOS, MMR_LAMBDA, MODELO_EMBEDDINGS, RRF_K)
+                        MMR_CANDIDATOS, MMR_LAMBDA, MODELO_EMBEDDINGS, N_RERANK,
+                        RERANKER_PADRAO, RERANKERS, RRF_K)
 
 _PALAVRA = re.compile(r"[a-z0-9]+")
 
@@ -140,7 +144,8 @@ def fundir_rrf(listas: dict[str, list[str]], k: int = RRF_K) -> pd.DataFrame:
 
 class Buscador:
     def __init__(self, docs: Optional[pd.DataFrame] = None, colecao=None,
-                 codificar: Optional[Callable[[str], np.ndarray]] = None):
+                 codificar: Optional[Callable[[str], np.ndarray]] = None,
+                 rerankers: Optional[dict] = None):
         docs = pd.read_parquet(DOCS_PATH) if docs is None else docs
         self.docs = docs.reset_index(drop=True).copy()
         self.docs["entrega"] = self.docs["entrega_atrasada"].map(situacao_entrega)
@@ -150,6 +155,8 @@ class Buscador:
         self.bm25 = BM25Okapi([t.split() for t in self.docs["texto_norm"]])
         self.colecao = colecao if colecao is not None else self._abrir_chroma()
         self.codificar = codificar if codificar is not None else self._carregar_modelo()
+        # Rerankers carregados sob demanda: {nome: funcao(lista de pares) -> notas}
+        self.rerankers = dict(rerankers or {})
 
     @staticmethod
     def _abrir_chroma():
@@ -177,6 +184,15 @@ class Buscador:
         resultado = resultado.assign(review_id=representantes[resultado["review_id"]].to_numpy())
         return resultado.drop_duplicates("review_id").head(n).reset_index(drop=True)
 
+    def pontuar_reranker(self, nome: str, pergunta: str, textos: list[str]) -> np.ndarray:
+        if nome not in self.rerankers:
+            if nome not in RERANKERS:
+                raise ValueError(f"reranker desconhecido: {nome}")
+            from sentence_transformers import CrossEncoder
+            modelo = CrossEncoder(RERANKERS[nome])
+            self.rerankers[nome] = lambda pares: modelo.predict(pares, batch_size=32)
+        return np.asarray(self.rerankers[nome]([(pergunta, t) for t in textos]), dtype=float)
+
     def busca_semantica(self, pergunta: str, filtros: Filtros, n: int, total: int,
                         representantes: pd.Series) -> pd.DataFrame:
         vetor = np.asarray(self.codificar(pergunta), dtype=np.float32)
@@ -203,8 +219,10 @@ class Buscador:
 
     def buscar(self, pergunta: str, k: int = 10, filtros: Optional[Filtros] = None,
                n_candidatos: int = CANDIDATOS_POR_BUSCA, diversificar: bool = False,
-               modo: str = "hibrida", lambda_mmr: float = MMR_LAMBDA) -> pd.DataFrame:
-        """modo: "hibrida" (padrao), "semantica" ou "lexical" (BM25), para comparacao."""
+               modo: str = "hibrida", lambda_mmr: float = MMR_LAMBDA,
+               reranker: Optional[str] = RERANKER_PADRAO, n_rerank: int = N_RERANK) -> pd.DataFrame:
+        """modo: "hibrida" (padrao), "semantica" ou "lexical" (BM25), para comparacao.
+        reranker: nome em config.RERANKERS para reordenar os n_rerank primeiros, ou None."""
         if modo not in ("hibrida", "semantica", "lexical"):
             raise ValueError(f"modo invalido: {modo}")
         filtros = filtros or Filtros()
@@ -235,6 +253,12 @@ class Buscador:
         fusao["n_textos_iguais"] = fusao["texto_norm"].map(contagem).fillna(1).astype(int)
         fusao = fusao.drop(columns="texto_norm")
         fusao["posicao_fusao"] = np.arange(1, len(fusao) + 1)
+
+        if reranker:
+            candidatos = fusao.head(n_rerank).copy()
+            candidatos["score_reranker"] = self.pontuar_reranker(reranker, pergunta, candidatos["texto"].tolist())
+            fusao = candidatos.sort_values(["score_reranker", "posicao_fusao"],
+                                           ascending=[False, True]).reset_index(drop=True)
 
         if diversificar and len(fusao) > k:
             candidatos = fusao.head(MMR_CANDIDATOS)

@@ -17,3 +17,12 @@ RRF_K = 60                   # constante da Reciprocal Rank Fusion
 FATOR_SOBRA = 5              # cada busca pede 5x mais resultados para sobrar textos diferentes apos agrupar repetidos
 MMR_LAMBDA = 0.5             # peso da relevancia no MMR (1 = so relevancia); MMR desligado por padrao (D11)
 MMR_CANDIDATOS = 100         # quantos resultados da fusao entram na diversificacao
+
+# Reranker (cross-encoder): reordena os primeiros candidatos da busca hibrida (decisao D14)
+RERANKERS = {
+    "minilm": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+    "bge": "BAAI/bge-reranker-v2-m3",
+}
+RERANKER_PADRAO = None       # definido pela avaliacao (D14)
+N_RERANK = 30                # quantos candidatos da fusao o reranker reavalia
+
