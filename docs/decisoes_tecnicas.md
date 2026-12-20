@@ -125,3 +125,26 @@ Registro das principais decisões do projeto, com o motivo e as alternativas con
 | O critério deixa passar acertos | Paráfrases fora dos padrões ("o pedido nunca apareceu") | A precisão real é maior que a medida |
 
 - **Próximo passo:** os três primeiros erros vêm de comparar palavras ou vetores de forma isolada. Um reranker (cross-encoder), que lê a pergunta e a avaliação juntas, é a técnica indicada para corrigi-los. Ele será medido com este mesmo conjunto de perguntas.
+
+## D14 — Reranker (cross-encoder)
+
+- **Decisão:** a busca híbrida passa a ter um reranker. Ele lê a pergunta junto com cada um dos 30 primeiros candidatos da fusão e os reordena pela relevância. O padrão é o `BAAI/bge-reranker-v2-m3`.
+- **Alternativas:** o `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`, treinado no MS MARCO traduzido (com português), com 471 MB, contra 2,27 GB do bge.
+
+| Configuração | Precisão@10 | Acerto@1 | Acerto@5 | MRR | Tempo por busca |
+|---|---|---|---|---|---|
+| Híbrida (D13) | 0,723 | 0,731 | 1,000 | 0,828 | ~0,2 s |
+| Híbrida + minilm | 0,765 | **0,885** | 1,000 | **0,936** | ~0,45 s |
+| **Híbrida + bge** | **0,842** | 0,846 | 1,000 | 0,923 | ~3 s |
+
+- **Motivo:** o bge sobe a precisão de 0,723 para 0,842 e corrige os erros da D13: "pedidos que chegaram incompletos" vai de 0,4 para 0,9 e "pararam de funcionar pouco tempo depois" de 0,3 para 0,6. O minilm acerta mais o primeiro resultado, mas a resposta do RAG usa os 10 primeiros, e aí o bge é claramente melhor.
+- **Custo:** cerca de 3 segundos por busca no processador, aceitável para um assistente de análise. Se o tempo virar problema, a alternativa é o minilm, ou reavaliar menos candidatos.
+- **O período sai da pergunta.** Na primeira rodada, a pergunta "reclamações da entrega no fim de 2017" caiu de 0,8 para 0,3 com o bge: com o período já aplicado como filtro, o reranker passou a preferir avaliações que só citam datas de 2017. A busca agora recebe a pergunta sem o período (campo `consulta` no conjunto de teste), e a precisão voltou a 0,7. O extrator de filtros fará o mesmo.
+- **A categoria fica na pergunta.** O mesmo teste com a categoria piorou "o que os clientes de cama, mesa e banho mais elogiam" (de 0,7 para 0,3): sem a categoria, vieram elogios genéricos ("Produtos excelente") em vez de elogios ao produto ("ficou perfeita na minha cama"). A categoria descreve o assunto; o período, não.
+- **Os números da D13 mudaram um pouco** (híbrida de 0,727 para 0,723) porque a pergunta do período mudou. A comparação acima usa o mesmo conjunto para todas as configurações.
+
+## D15 — A nota do reranker não detecta perguntas fora do escopo
+
+- **Achado:** a maior nota do bge nas 6 perguntas fora do escopo ficou entre 0,000 e 0,070. Nas 26 do escopo, a mediana foi 0,81, mas perguntas amplas ficaram mais baixas que algumas fora do escopo: "principais reclamações sobre produtos de informática" teve 0,004, e "Escreva um poema sobre o mar" teve 0,070.
+- **Motivo:** o reranker mede se uma avaliação responde à pergunta sozinha. Uma pergunta ampla ("quais as principais reclamações") é respondida pelo conjunto das avaliações, não por uma delas.
+- **Decisão:** a abstenção não usa um corte nessa nota. Quem decide se a pergunta é sobre as avaliações é o modelo de linguagem, na mesma etapa que extrai os filtros. A nota do reranker vira um sinal de evidência fraca, mostrado junto da resposta.
