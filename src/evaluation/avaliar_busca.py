@@ -46,15 +46,23 @@ REPORTS = Path("reports")
 K = 10
 
 CONFIGURACOES = {
-    "so_semantica": {"modo": "semantica"},
-    "so_bm25": {"modo": "lexical"},
-    "hibrida": {"modo": "hibrida"},
-    "hibrida_mmr_0.7": {"modo": "hibrida", "diversificar": True, "lambda_mmr": 0.7},
-    "hibrida_mmr_0.5": {"modo": "hibrida", "diversificar": True, "lambda_mmr": 0.5},
+    "so_semantica": {"modo": "semantica", "reranker": None},
+    "so_bm25": {"modo": "lexical", "reranker": None},
+    "hibrida": {"modo": "hibrida", "reranker": None},
+    "hibrida_mmr_0.7": {"modo": "hibrida", "diversificar": True, "lambda_mmr": 0.7, "reranker": None},
+    "hibrida_mmr_0.5": {"modo": "hibrida", "diversificar": True, "lambda_mmr": 0.5, "reranker": None},
     "hibrida_rerank_minilm": {"modo": "hibrida", "reranker": "minilm"},
     "hibrida_rerank_bge": {"modo": "hibrida", "reranker": "bge"},
 }
 COM_RERANKER = [n for n, c in CONFIGURACOES.items() if c.get("reranker")]
+
+
+def consulta(pergunta: dict) -> str:
+    """Texto enviado a busca. Quando o periodo da pergunta ja virou filtro, o campo
+    "consulta" traz a pergunta sem ele, como fara o extrator de filtros: sem isso o
+    reranker procura datas no texto das avaliacoes. A categoria fica na pergunta,
+    porque descreve o assunto (D14)."""
+    return pergunta.get("consulta", pergunta["pergunta"])
 
 
 def carregar_perguntas(caminho=PERGUNTAS):
@@ -105,7 +113,7 @@ def main():
         filtros = Filtros(**p["filtros"])
         for nome, cfg in CONFIGURACOES.items():
             inicio = time.perf_counter()
-            r = buscador.buscar(p["pergunta"], k=K, filtros=filtros, **cfg)
+            r = buscador.buscar(consulta(p), k=K, filtros=filtros, **cfg)
             segundos = time.perf_counter() - inicio
             rel = [relevante(t, n) for t, n in zip(r["texto"], r["review_score"])]
             linha = {"id": p["id"], "pergunta": p["pergunta"], "configuracao": nome, **metricas(rel),

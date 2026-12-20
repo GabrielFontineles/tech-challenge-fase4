@@ -85,6 +85,7 @@
     {
       "id": "P05",
       "pergunta": "O que os clientes reclamaram da entrega no fim de 2017?",
+      "consulta": "O que os clientes reclamaram da entrega?",
       "escopo": true,
       "filtros": {
         "nota_max": 2,

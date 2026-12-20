@@ -49,3 +49,9 @@ def test_metricas():
     assert vazio["precisao@10"] == 0.0 and vazio["mrr"] == 0.0 and vazio["acerto@1"] == 0.0
     # Menos de 10 resultados: as posicoes vazias contam como nao relevantes
     assert metricas([True, True])["precisao@10"] == 0.2
+
+
+def test_consulta_usa_o_tema_quando_existe():
+    from src.evaluation.avaliar_busca import consulta
+    assert consulta({"pergunta": "Reclamacoes de 2017?", "consulta": "Reclamacoes?"}) == "Reclamacoes?"
+    assert consulta({"pergunta": "Reclamacoes?"}) == "Reclamacoes?"
