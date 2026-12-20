@@ -23,6 +23,6 @@ RERANKERS = {
     "minilm": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
     "bge": "BAAI/bge-reranker-v2-m3",
 }
-RERANKER_PADRAO = None       # definido pela avaliacao (D14)
+RERANKER_PADRAO = "bge"      # melhor precisao na avaliacao (D14)
 N_RERANK = 30                # quantos candidatos da fusao o reranker reavalia
 

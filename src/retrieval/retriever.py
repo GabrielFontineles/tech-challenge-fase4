@@ -145,7 +145,7 @@ def fundir_rrf(listas: dict[str, list[str]], k: int = RRF_K) -> pd.DataFrame:
 class Buscador:
     def __init__(self, docs: Optional[pd.DataFrame] = None, colecao=None,
                  codificar: Optional[Callable[[str], np.ndarray]] = None,
-                 rerankers: Optional[dict] = None):
+                 rerankers: Optional[dict] = None, reranker_padrao: Optional[str] = RERANKER_PADRAO):
         docs = pd.read_parquet(DOCS_PATH) if docs is None else docs
         self.docs = docs.reset_index(drop=True).copy()
         self.docs["entrega"] = self.docs["entrega_atrasada"].map(situacao_entrega)
@@ -157,6 +157,7 @@ class Buscador:
         self.codificar = codificar if codificar is not None else self._carregar_modelo()
         # Rerankers carregados sob demanda: {nome: funcao(lista de pares) -> notas}
         self.rerankers = dict(rerankers or {})
+        self.reranker_padrao = reranker_padrao
 
     @staticmethod
     def _abrir_chroma():
@@ -220,9 +221,12 @@ class Buscador:
     def buscar(self, pergunta: str, k: int = 10, filtros: Optional[Filtros] = None,
                n_candidatos: int = CANDIDATOS_POR_BUSCA, diversificar: bool = False,
                modo: str = "hibrida", lambda_mmr: float = MMR_LAMBDA,
-               reranker: Optional[str] = RERANKER_PADRAO, n_rerank: int = N_RERANK) -> pd.DataFrame:
+               reranker: Optional[str] = "padrao", n_rerank: int = N_RERANK) -> pd.DataFrame:
         """modo: "hibrida" (padrao), "semantica" ou "lexical" (BM25), para comparacao.
-        reranker: nome em config.RERANKERS para reordenar os n_rerank primeiros, ou None."""
+        reranker: nome em config.RERANKERS para reordenar os n_rerank primeiros, None para
+        desligar, ou "padrao" para usar o reranker padrao do buscador (config.RERANKER_PADRAO)."""
+        if reranker == "padrao":
+            reranker = self.reranker_padrao
         if modo not in ("hibrida", "semantica", "lexical"):
             raise ValueError(f"modo invalido: {modo}")
         filtros = filtros or Filtros()
