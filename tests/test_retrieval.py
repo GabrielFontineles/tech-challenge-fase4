@@ -59,7 +59,7 @@ def buscador(docs):
     vetores = np.vstack([embedding_teste(t) for t in docs["texto"]])
     colecao = gravar_chroma(cliente, docs["review_id"].tolist(), vetores, docs["texto"].tolist(),
                             metadados(docs), colecao="teste")
-    return Buscador(docs=docs, colecao=colecao, codificar=embedding_teste)
+    return Buscador(docs=docs, colecao=colecao, codificar=embedding_teste, reranker_padrao=None)
 
 
 def test_tokenizar_remove_acentos_e_mantem_negacao():
@@ -159,7 +159,7 @@ def test_texto_repetido_respeita_o_filtro_e_soma_as_duas_buscas():
     colecao = gravar_chroma(chromadb.EphemeralClient(), docs["review_id"].tolist(),
                             np.vstack([embedding_teste(t) for t in docs["texto"]]),
                             docs["texto"].tolist(), metadados(docs), colecao="repetidos")
-    b = Buscador(docs=docs, colecao=colecao, codificar=embedding_teste)
+    b = Buscador(docs=docs, colecao=colecao, codificar=embedding_teste, reranker_padrao=None)
 
     r = b.buscar("muito bom", k=5, filtros=Filtros(nota_max=2))
     linha = r[r["texto"] == "muito bom"]
@@ -195,7 +195,10 @@ def test_reranker_reordena_e_guarda_a_nota(docs):
                             np.vstack([embedding_teste(t) for t in docs["texto"]]),
                             docs["texto"].tolist(), metadados(docs), colecao="rerank")
     b = Buscador(docs=docs, colecao=colecao, codificar=embedding_teste,
-                 rerankers={"teste": reranker_teste})
+                 rerankers={"teste": reranker_teste}, reranker_padrao="teste")
+    r = b.buscar("entrega atrasada demorou", k=3)   # usa o reranker padrao
+    assert "score_reranker" in r.columns
+    assert "score_reranker" not in b.buscar("entrega atrasada demorou", k=3, reranker=None).columns
     r = b.buscar("entrega atrasada demorou", k=3, reranker="teste")
     assert r["texto"].iloc[0] == "Entrega atrasada, demorou demais"
     assert r["score_reranker"].is_monotonic_decreasing

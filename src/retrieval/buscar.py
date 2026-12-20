@@ -14,7 +14,7 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from src.config import RERANKERS
+from src.config import RERANKER_PADRAO, RERANKERS
 from src.retrieval.retriever import Buscador, Filtros
 
 
@@ -31,15 +31,15 @@ def main():
     p.add_argument("--ate", help="periodo final, AAAA-MM")
     p.add_argument("--diversificar", action="store_true",
                    help="liga o MMR (experimental, ver decisao D11), para comparar com a ordem da fusao")
-    p.add_argument("--reranker", choices=sorted(RERANKERS),
-                   help="reordena os primeiros candidatos com um cross-encoder (decisao D14)")
+    p.add_argument("--reranker", choices=sorted(RERANKERS) + ["nenhum"], default=RERANKER_PADRAO,
+                   help=f"cross-encoder que reordena os primeiros candidatos (padrao: {RERANKER_PADRAO}, D14)")
     a = p.parse_args()
 
     filtros = Filtros(nota_min=a.nota_min, nota_max=a.nota_max, entrega=a.entrega,
                       categorias=a.categoria, estados=a.estado, periodo_inicio=a.de, periodo_fim=a.ate)
     print("Carregando indice e modelo...")
     resultado = Buscador().buscar(a.pergunta, k=a.k, filtros=filtros, diversificar=a.diversificar,
-                                  reranker=a.reranker)
+                                  reranker=None if a.reranker == "nenhum" else a.reranker)
     if resultado.empty:
         print("Nenhuma avaliacao atende aos filtros.")
         return
