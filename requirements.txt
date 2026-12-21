@@ -6,3 +6,5 @@ sentence-transformers
 chromadb
 rank-bm25
 pytest
+google-genai
+python-dotenv

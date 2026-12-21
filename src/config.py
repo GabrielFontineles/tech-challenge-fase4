@@ -26,3 +26,12 @@ RERANKERS = {
 RERANKER_PADRAO = "bge"      # melhor precisao na avaliacao (D14)
 N_RERANK = 30                # quantos candidatos da fusao o reranker reavalia
 
+
+# Modelo de linguagem (decisao D16). Provedor e modelo podem ser trocados por variavel de ambiente.
+LLM_PROVEDOR = "gemini"
+LLM_MODELO = "gemini-3.5-flash-lite"   # nivel gratuito com mais requisicoes por dia
+LLM_TEMPERATURA = 0.2
+
+# Geracao da resposta
+K_EVIDENCIAS = 10                 # avaliacoes enviadas ao modelo como evidencia
+PERIODO_BASE = ("2016-09", "2018-10")
