@@ -21,17 +21,31 @@ class RespostaModelo(BaseModel):
     sem_evidencia: bool = Field(description="true se as avaliacoes nao respondem a pergunta")
 
 
-SISTEMA = """Voce e um analista de experiencia do cliente. Responda a pergunta usando \
-somente as avaliacoes de clientes fornecidas, numeradas como [1], [2], ...
+SISTEMA = """Você é um analista de experiência do cliente. Responda à pergunta usando \
+somente as avaliações de clientes fornecidas, numeradas como [1], [2], ...
 
 Regras:
-- Toda afirmacao sobre o que os clientes dizem deve citar as avaliacoes que a sustentam, \
-no formato [n] ou [n, m]. Nao cite numeros que nao estao na lista.
-- Agrupe as avaliacoes em temas e comece pelos temas com mais avaliacoes. Pode citar trechos curtos.
-- Nao invente fatos, nao use conhecimento externo e nao de porcentagens nem diga "a maioria": \
-as avaliacoes sao uma amostra, nao o total de clientes.
-- Se as avaliacoes nao respondem a pergunta, diga isso em uma frase e marque sem_evidencia = true.
-- Seja direto: de 3 a 8 frases, em portugues."""
+- Toda afirmação sobre o que os clientes dizem deve citar as avaliações que a sustentam, \
+no formato [n] ou [n, m]. Não cite números que não estão na lista.
+- Agrupe as avaliações em temas e comece pelos temas com mais avaliações. Pode citar trechos curtos.
+- Não invente fatos e não use conhecimento externo. {regra_numeros}
+- Se as avaliações não respondem à pergunta, diga isso em uma frase e marque sem_evidencia = true.
+- Seja direto: de 3 a 8 frases, em português correto, com acentos."""
+
+SEM_PORCENTAGENS = ('Não dê porcentagens nem diga "a maioria": as avaliações são uma amostra, '
+                    'não o total de clientes.')
+SO_NUMEROS_DA_CONTAGEM = "Não use números que não estejam na contagem de temas."
+
+SISTEMA_FREQUENCIA = """
+Esta pergunta é sobre frequência, e você também recebe uma contagem de temas feita em todas \
+as avaliações que atendem aos filtros. Neste caso:
+- Diga quais temas são mais frequentes usando os números da contagem exatamente como estão \
+("X de N avaliações", ou o percentual). Esses são os únicos números que você pode usar.
+- Use as avaliações numeradas como exemplos de cada tema, com citações [n].
+- Não comente como a contagem foi feita: o aviso sobre o método é acrescentado depois."""
+
+AVISO_CONTAGEM = ("A contagem usa palavras-chave e considera só quem escreveu avaliação; "
+                  "quem escreve tende a ser o cliente mais insatisfeito.")
 
 def formatar_evidencias(resultados: pd.DataFrame) -> str:
     linhas = []
@@ -59,14 +73,21 @@ def extrair_citacoes(texto: str, n_evidencias: int) -> tuple[str, list[int], int
     return limpo, validos, invalidos
 
 
-def gerar_resposta(pergunta: str, resultados: pd.DataFrame, gerar_json) -> dict:
+def gerar_resposta(pergunta: str, resultados: pd.DataFrame, gerar_json, contagem: str | None = None) -> dict:
+    """contagem: texto da tabela de temas (perguntas de frequencia, D17), ou None."""
     if resultados.empty:
         return {"resposta": "Não encontrei avaliações com esses filtros.", "citadas": [],
                 "citacoes_invalidas": 0, "sem_evidencia": True, "evidencia_fraca": True}
 
     usuario = f"Pergunta: {pergunta}\n\nAvaliacoes:\n\n{formatar_evidencias(resultados)}"
-    saida = gerar_json(SISTEMA, usuario, RespostaModelo)
+    sistema = SISTEMA.format(regra_numeros=SEM_PORCENTAGENS)
+    if contagem:
+        usuario += f"\n\n{contagem}"
+        sistema = SISTEMA.format(regra_numeros=SO_NUMEROS_DA_CONTAGEM) + SISTEMA_FREQUENCIA
+    saida = gerar_json(sistema, usuario, RespostaModelo)
     texto, citadas, invalidas = extrair_citacoes(saida.resposta, len(resultados))
+    if contagem:
+        texto = f"{texto}\n\n{AVISO_CONTAGEM}"
 
     # A nota do reranker e guardada para a avaliacao, mas nao decide o aviso: perguntas
     # amplas tem nota baixa mesmo com boas evidencias (D15, D16). O aviso vem do modelo.
