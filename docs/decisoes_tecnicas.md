@@ -159,3 +159,27 @@ Registro das principais decisões do projeto, com o motivo e as alternativas con
 - **Evidência fraca:** o aviso de que as avaliações não respondem bem à pergunta vem do próprio modelo (campo `sem_evidencia`), não da nota do reranker. O primeiro teste com o limite de 0,1 na nota mostrou por quê: "o que os clientes de cama, mesa e banho mais elogiam" teve nota máxima 0,02 e mesmo assim recebeu uma resposta correta, com 7 elogios citados ("ficou perfeita na minha cama"). A nota continua registrada para a avaliação das respostas.
 - **Primeiro teste com o Gemini:** "reclamações da entrega no fim de 2017" virou a consulta "O que os clientes reclamaram da entrega?" com nota 1–2, entrega atrasada ou não entregue e período 2017-10 a 2017-12, e a resposta citou 8 avaliações. "Qual é a capital da França?" foi recusada sem busca. Uma falha temporária do servidor (`ServerError`) foi resolvida pela nova tentativa automática.
 - **Chave da API:** lida da variável `GEMINI_API_KEY`, num arquivo `.env` que o `.gitignore` já exclui. O `.env.example` mostra o formato.
+
+## D17 — Temas pré-calculados para perguntas de frequência
+
+- **Problema:** perguntas como "quais as reclamações mais comuns?" não podem ser respondidas com as 10 avaliações recuperadas, porque 10 exemplos não permitem contar.
+- **Decisão:** cada avaliação da base é marcada com os 19 temas da avaliação da busca (D12), pelos mesmos padrões de texto. Um teste garante que os padrões continuam iguais nos dois lugares. Quando o Gemini indica que a pergunta é de frequência, os temas são contados em todas as avaliações que atendem aos filtros, e a contagem vai para o modelo junto com as 10 avaliações, que servem de exemplo. A marcação é feita uma vez, ao abrir o assistente (cerca de 2 s).
+- **Números só da contagem:** nas perguntas de frequência, o modelo pode usar percentuais, mas somente os da tabela. O aviso de que a contagem vem de palavras-chave e considera só quem escreveu é acrescentado pelo código ao fim da resposta, sempre com o mesmo texto.
+- **Primeiro teste com o Gemini:** "quais são as reclamações mais comuns?" foi reconhecida como pergunta de frequência, com filtro de nota 1 a 2, e a resposta usou os números da tabela citando exemplos. Mas as respostas vinham sem acentos ("informatica", "rapida"): o modelo imitava os prompts, escritos sem acento. Os prompts foram reescritos em português com acentos.
+- **Elogios fora das reclamações:** nas avaliações com nota 1 ou 2, o tema "Recomenda" aparecia em 5,4% delas, quase sempre por "não recomendo". Por isso os temas de elogio não entram na contagem de avaliações negativas, e os de reclamação não entram na de positivas.
+
+Contagem nas 10.854 avaliações com texto e nota 1 ou 2:
+
+| Tema | Avaliações | % |
+|---|---|---|
+| Pedido não recebido | 3.070 | 28,3% |
+| Reembolso, devolução ou cancelamento | 1.178 | 10,9% |
+| Atraso na entrega | 1.024 | 9,4% |
+| Entrega incompleta | 938 | 8,6% |
+| Atendimento e contato | 936 | 8,6% |
+| Defeito ou produto danificado | 709 | 6,5% |
+| Nenhum tema identificado | 2.921 | 26,9% |
+
+- **Leitura:** os quatro primeiros temas são de logística e pós-venda, o que confirma a análise exploratória: o atraso e a falta de entrega definem a nota (notebook 01). "Pedido não recebido" é três vezes mais citado que "Atraso". Uma hipótese, não verificada, é que muitas avaliações foram escritas com o pedido ainda atrasado, antes da entrega.
+- **Precisão aproximada:** em 12 avaliações sorteadas por tema (nota 1 ou 2), a marcação estava certa em 11 de "Pedido não recebido", 12 de "Reembolso", 10 de "Atraso", 11 de "Entrega incompleta", 10 de "Defeito" e 11 de "Qualidade ruim". Os erros são avaliações em que a palavra-chave aparece, mas o tema não é a queixa descrita. A amostra é pequena: a precisão serve como ordem de grandeza.
+- **Limite:** 26,9% das avaliações negativas não caem em nenhum tema. As contagens são um piso, não o total de menções.
