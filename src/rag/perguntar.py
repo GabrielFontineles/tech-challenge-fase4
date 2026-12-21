@@ -29,6 +29,11 @@ def main():
     print(f'Consulta: "{r.interpretacao.consulta}" | filtros: {filtros_legiveis(r.filtros)}')
     if r.evidencia_fraca:
         print("Atencao: as avaliacoes encontradas nao respondem bem a pergunta.")
+    if r.contagem_temas is not None and r.total_contado:
+        print(f"\nTemas em {r.total_contado} avaliacoes com texto (palavras-chave; so quem escreveu):")
+        for t in r.contagem_temas.head(8).itertuples(index=False):
+            pct = f"{t.percentual:.1f}%".replace(".", ",")
+            print(f"  {t.avaliacoes:>6}  {pct:>6}  {t.rotulo}")
     print(f"\n{r.resposta}\n")
     if r.citacoes_invalidas:
         print(f"({r.citacoes_invalidas} citacao(oes) invalida(s) removida(s))")

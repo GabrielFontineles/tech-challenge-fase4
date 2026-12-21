@@ -4,6 +4,8 @@
    Fora do escopo, o assistente se abstem sem buscar nada.
 2. A busca hibrida com reranker recupera as avaliacoes (D10 a D14).
 3. O modelo responde citando as avaliacoes; citacoes invalidas sao removidas.
+   Em perguntas de frequencia, tambem recebe a contagem de temas em todas as
+   avaliacoes que atendem aos filtros (D17).
 """
 
 from dataclasses import dataclass, field
@@ -12,9 +14,10 @@ from typing import Optional
 import pandas as pd
 
 from src.config import K_EVIDENCIAS
+from src.knowledge_base.temas import contar_temas, formatar_contagem, marcar_temas, tipos_excluidos
 from src.rag.interpretar import Interpretacao, interpretar
 from src.rag.responder import gerar_resposta
-from src.retrieval.retriever import Filtros
+from src.retrieval.retriever import Filtros, sem_acento
 
 MENSAGEM_FORA_DO_ESCOPO = ("Só consigo responder perguntas sobre o que os clientes escreveram nas "
                            "avaliações da loja (produtos, entrega, atendimento, preços...).")
@@ -34,6 +37,8 @@ class Resultado:
     sem_evidencia: bool = False
     evidencia_fraca: bool = False
     maior_nota_reranker: Optional[float] = None
+    contagem_temas: Optional[pd.DataFrame] = None     # so em perguntas de frequencia
+    total_contado: int = 0
 
 
 class Assistente:
@@ -47,6 +52,8 @@ class Assistente:
         self.buscador = buscador
         self.gerar_json = gerar_json
         self.categorias = sorted(buscador.docs["categoria"].dropna().unique())
+        # mesma normalizacao do criterio da avaliacao (D12); feito uma vez, ~2 s
+        self.temas = marcar_temas(buscador.docs["texto"].map(sem_acento))
 
     def perguntar(self, pergunta: str, k: int = K_EVIDENCIAS, filtros: Optional[Filtros] = None) -> Resultado:
         """filtros: se informados (por exemplo, escolhidos na interface), substituem os extraidos."""
@@ -56,9 +63,14 @@ class Assistente:
 
         filtros = filtros or extraidos
         evidencias = self.buscador.buscar(interp.consulta, k=k, filtros=filtros)
-        saida = gerar_resposta(pergunta, evidencias, self.gerar_json)
+        tabela, total, contagem = None, 0, None
+        if interp.frequencia:
+            tabela, total = contar_temas(self.temas, filtros.mascara(self.buscador.docs),
+                                         excluir=tipos_excluidos(filtros.nota_min, filtros.nota_max))
+            contagem = formatar_contagem(tabela, total) if total else None
+        saida = gerar_resposta(pergunta, evidencias, self.gerar_json, contagem=contagem)
         return Resultado(pergunta=pergunta, no_escopo=True, interpretacao=interp, filtros=filtros,
-                         evidencias=evidencias, **saida)
+                         evidencias=evidencias, contagem_temas=tabela, total_contado=total, **saida)
 
 
 def filtros_legiveis(f: Filtros) -> str:
