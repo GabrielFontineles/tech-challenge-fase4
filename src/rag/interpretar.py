@@ -57,7 +57,10 @@ de atraso"). false para perguntas sobre o que os clientes dizem de um assunto.
 5. Filtros, somente quando a pergunta indicar claramente:
 - reclamações, problemas, críticas, insatisfação: nota_max 2. Elogios, satisfação: nota_min 4. \
 Perguntas neutras ("o que dizem", "como avaliam"): sem filtro de nota.
-- entrega: "atrasada" para atraso, "nao_entregue" para pedidos nunca entregues, "no_prazo".
+- entrega: só quando a pergunta pedir a situação registrada do pedido ("pedidos que não foram \
+entregues", "pedidos entregues com atraso"): "atrasada", "nao_entregue" ou "no_prazo". \
+Reclamações e elogios sobre atraso, rapidez ou não recebimento NÃO usam este filtro: muitos \
+clientes reclamam antes da entrega ou de pedidos registrados como entregues no prazo.
 - categorias: use somente nomes desta lista: {categorias}.
 - estados: siglas (SP, RJ, ...).
 - periodo_inicio e periodo_fim no formato AAAA-MM, dentro de {inicio} a {fim}. \

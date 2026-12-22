@@ -26,7 +26,7 @@ def _carregar_env() -> None:
     load_dotenv()
 
 
-def cliente_gemini(modelo: str | None = None, tentativas: int = 3) -> GeradorJson:
+def cliente_gemini(modelo: str | None = None, tentativas: int = 5) -> GeradorJson:
     """Cria a funcao gerar_json usando a API do Gemini."""
     from google import genai
     from google.genai import types
@@ -53,7 +53,7 @@ def cliente_gemini(modelo: str | None = None, tentativas: int = 3) -> GeradorJso
                 if tentativa == tentativas - 1:
                     raise
                 print(f"  aviso: {type(erro).__name__}, tentando de novo...")
-                time.sleep(5 * (tentativa + 1))
+                time.sleep(10 * (tentativa + 1))   # 10, 20, 30, 40 s: o 503 de alta demanda passa
 
     return gerar_json
 
