@@ -5,10 +5,11 @@
 2. A busca hibrida com reranker recupera as avaliacoes (D10 a D14).
 3. O modelo responde citando as avaliacoes; citacoes invalidas sao removidas.
    Em perguntas de frequencia, tambem recebe a contagem de temas em todas as
-   avaliacoes que atendem aos filtros (D17).
+   avaliacoes que atendem aos filtros (D17), e os exemplos passam a ser
+   avaliacoes de cada tema mais frequente, em vez do resultado da busca (D19).
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Optional
 
 import pandas as pd
@@ -55,22 +56,65 @@ class Assistente:
         # mesma normalizacao do criterio da avaliacao (D12); feito uma vez, ~2 s
         self.temas = marcar_temas(buscador.docs["texto"].map(sem_acento))
 
-    def perguntar(self, pergunta: str, k: int = K_EVIDENCIAS, filtros: Optional[Filtros] = None) -> Resultado:
-        """filtros: se informados (por exemplo, escolhidos na interface), substituem os extraidos."""
+    def perguntar(self, pergunta: str, k: int = K_EVIDENCIAS, filtros: Optional[Filtros] = None,
+                  ajustes: Optional[dict] = None) -> Resultado:
+        """filtros: substituem por completo os extraidos da pergunta.
+        ajustes: trocam so alguns campos dos filtros extraidos (por exemplo, a categoria
+        escolhida na interface), mantendo os demais, como a nota de uma reclamacao."""
         interp, extraidos = interpretar(pergunta, self.gerar_json, self.categorias)
         if not interp.no_escopo:
             return Resultado(pergunta, MENSAGEM_FORA_DO_ESCOPO, False, interp)
 
-        filtros = filtros or extraidos
-        evidencias = self.buscador.buscar(interp.consulta, k=k, filtros=filtros)
+        filtros = filtros or (replace(extraidos, **ajustes) if ajustes else extraidos)
         tabela, total, contagem = None, 0, None
         if interp.frequencia:
-            tabela, total = contar_temas(self.temas, filtros.mascara(self.buscador.docs),
+            mascara = filtros.mascara(self.buscador.docs)
+            tabela, total = contar_temas(self.temas, mascara,
                                          excluir=tipos_excluidos(filtros.nota_min, filtros.nota_max))
             contagem = formatar_contagem(tabela, total) if total else None
+        evidencias = exemplos_por_tema(self.buscador.docs, self.temas, mascara, tabela, k=k) if contagem else None
+        if evidencias is None or evidencias.empty:
+            evidencias = self.buscador.buscar(interp.consulta, k=k, filtros=filtros)
         saida = gerar_resposta(pergunta, evidencias, self.gerar_json, contagem=contagem)
         return Resultado(pergunta=pergunta, no_escopo=True, interpretacao=interp, filtros=filtros,
                          evidencias=evidencias, contagem_temas=tabela, total_contado=total, **saida)
+
+
+COLUNAS_EVIDENCIA = ["review_id", "texto", "review_score", "categoria", "customer_state", "ano_mes", "entrega"]
+
+
+def exemplos_por_tema(docs: pd.DataFrame, temas: pd.DataFrame, mascara, tabela: pd.DataFrame,
+                      k: int = K_EVIDENCIAS, por_tema: int = 2, min_palavras: int = 6) -> pd.DataFrame:
+    """Exemplos para perguntas de frequencia: `por_tema` avaliacoes de cada tema mais
+    frequente, sorteadas (semente fixa) entre as que atendem aos filtros e tem ao menos
+    `min_palavras` palavras. Assim cada tema da contagem tem exemplos que de fato o
+    mencionam, o que a busca por "reclamacoes mais comuns" nao garante (D19)."""
+    mascara = pd.Series(mascara, index=docs.index).astype(bool)
+    palavras = docs["texto"].str.split().str.len()
+    n_temas = temas.sum(axis=1)       # avaliacoes com menos temas sao exemplos menos ambiguos
+    escolhidos, de_qual_tema, textos = [], [], set()
+    for tema in tabela.loc[tabela["tema"] != "sem_tema", "tema"]:
+        candidatos = docs[mascara & temas[tema] & (palavras >= min_palavras)]
+        candidatos = candidatos[~candidatos["texto"].str.lower().isin(textos)]
+        candidatos = candidatos.drop_duplicates(subset="texto")
+        if len(candidatos):
+            # prefere quem menciona so este tema (ou o menor numero de temas): "chegou so
+            # um dos produtos" tambem casa com "nao recebido", mas e exemplo de entrega incompleta
+            menos = n_temas.loc[candidatos.index]
+            unicos = candidatos[menos == menos.min()]
+            if len(unicos) >= por_tema:
+                candidatos = unicos
+        amostra = candidatos.sample(min(por_tema, len(candidatos)), random_state=0) if len(candidatos) else candidatos
+        for i, r in amostra.iterrows():
+            if i not in escolhidos:
+                escolhidos.append(i)
+                de_qual_tema.append(tema)
+                textos.add(r["texto"].lower())
+        if len(escolhidos) >= k:
+            break
+    resultado = docs.loc[escolhidos[:k], COLUNAS_EVIDENCIA].reset_index(drop=True)
+    resultado["tema_exemplo"] = de_qual_tema[:k]
+    return resultado
 
 
 def filtros_legiveis(f: Filtros) -> str:
