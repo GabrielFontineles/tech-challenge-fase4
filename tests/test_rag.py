@@ -35,7 +35,9 @@ def evidencias(n=3, nota_reranker=0.9):
 class BuscadorFalso:
     def __init__(self, resultado):
         self.docs = pd.DataFrame({
-            "texto": ["Não recebi o produto", "Atrasou demais e não recebi", "Ótima qualidade, recomendo"],
+            "review_id": ["d1", "d2", "d3"],
+            "texto": ["Não recebi o produto até hoje, péssimo", "Atrasou demais e não recebi nada ainda",
+                      "Ótima qualidade, recomendo a todos vocês"],
             "review_score": [1, 2, 5], "categoria": CATEGORIAS + ["cama_mesa_banho"],
             "customer_state": ["SP", "RJ", "SP"], "ano_mes": ["2017-11"] * 3, "entrega": ["atrasada"] * 3,
         })
@@ -150,6 +152,9 @@ def test_pergunta_de_frequencia_conta_temas_com_os_filtros():
     linha = r.contagem_temas.set_index("tema").loc["nao_recebido"]
     assert linha["avaliacoes"] == 2 and linha["percentual"] == 100.0
     assert "Contagem de temas em 2 avaliações" in chamadas[1][1]
+    # exemplos tirados dos temas contados, nao da busca
+    assert buscador.chamadas == []
+    assert set(r.evidencias["tema_exemplo"]) == {"nao_recebido"} and len(r.evidencias) == 2
     assert r.resposta.endswith("tende a ser o cliente mais insatisfeito.")   # aviso fixo, no codigo
 
 
@@ -159,3 +164,10 @@ def test_pergunta_comum_nao_conta_temas():
     r = Assistente(buscador, modelo_falso(chamadas=chamadas)).perguntar("O que dizem do atraso?")
     assert r.contagem_temas is None
     assert "Contagem de temas" not in chamadas[1][1]
+
+
+def test_ajustes_trocam_so_os_campos_escolhidos():
+    buscador = BuscadorFalso(evidencias())
+    Assistente(buscador, modelo_falso()).perguntar("Reclamações?", ajustes={"categorias": ["cama_mesa_banho"]})
+    f = buscador.chamadas[0][1]
+    assert f.nota_max == 2 and f.categorias == ["cama_mesa_banho"]     # a nota extraida continua
