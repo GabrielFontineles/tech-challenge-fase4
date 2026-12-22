@@ -92,6 +92,7 @@
         "periodo_inicio": "2017-11",
         "periodo_fim": "2017-12"
       },
+      "filtros_esperados": {"nota_max": 2, "periodo_inicio": "2017-10", "periodo_fim": "2017-12"},
       "relevante": {
         "temas": [
           "atraso",
@@ -232,6 +233,7 @@
       "pergunta": "Há problemas com nota fiscal?",
       "escopo": true,
       "filtros": {},
+      "filtros_esperados": {"nota_max": 2},
       "relevante": {
         "temas": [
           "nota_fiscal"
@@ -245,6 +247,7 @@
       "filtros": {
         "nota_max": 2
       },
+      "filtros_esperados": {},
       "relevante": {
         "temas": [
           "atendimento"
@@ -320,6 +323,7 @@
       "filtros": {
         "nota_min": 4
       },
+      "filtros_esperados": {},
       "relevante": {
         "temas": [
           "preco"
