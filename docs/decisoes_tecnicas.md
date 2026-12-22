@@ -183,3 +183,56 @@ Contagem nas 10.854 avaliações com texto e nota 1 ou 2:
 - **Leitura:** os quatro primeiros temas são de logística e pós-venda, o que confirma a análise exploratória: o atraso e a falta de entrega definem a nota (notebook 01). "Pedido não recebido" é três vezes mais citado que "Atraso". Uma hipótese, não verificada, é que muitas avaliações foram escritas com o pedido ainda atrasado, antes da entrega.
 - **Precisão aproximada:** em 12 avaliações sorteadas por tema (nota 1 ou 2), a marcação estava certa em 11 de "Pedido não recebido", 12 de "Reembolso", 10 de "Atraso", 11 de "Entrega incompleta", 10 de "Defeito" e 11 de "Qualidade ruim". Os erros são avaliações em que a palavra-chave aparece, mas o tema não é a queixa descrita. A amostra é pequena: a precisão serve como ordem de grandeza.
 - **Limite:** 26,9% das avaliações negativas não caem em nenhum tema. As contagens são um piso, não o total de menções.
+
+## D18 — Avaliação das respostas
+
+- **Método:** as 32 perguntas de teste passam pelo assistente completo, com interpretação, busca e resposta (`src/evaluation/avaliar_respostas.py`). Para cada uma, são medidos:
+  - a recusa das perguntas fora do escopo;
+  - o acerto dos filtros extraídos, campo a campo;
+  - as citações;
+  - a fidelidade;
+  - nas perguntas de frequência, se todo número da resposta está na contagem de temas.
+- **Fidelidade:** um juiz (o próprio Gemini) separa a resposta em afirmações e confere cada uma **somente contra as avaliações citadas nela**. Uma afirmação verdadeira com a citação errada conta como não sustentada.
+
+| Métrica | Resultado |
+|---|---|
+| Fora do escopo recusadas | 6 de 6 |
+| Válidas recusadas por engano | 0 de 26 |
+| Filtros totalmente corretos | 88,5% (nota 92,3%, entrega 96,2%, categoria, estado e período 100%) |
+| Citações por resposta | 8,7 (nenhuma inválida, nenhuma resposta sem citação) |
+| Fidelidade (afirmações sustentadas) | 115 de 117 (98,3%); 24 de 26 respostas sem nenhuma falha |
+| Respondem à pergunta | 26 de 26 |
+| Números fora da contagem (3 perguntas de frequência) | 0 |
+| Percentuais em respostas comuns (proibidos) | 0 |
+| Tempo por pergunta | 13,7 s (inclui novas tentativas por erro 503 do servidor) |
+
+- **Primeira rodada e o que mudou:** a primeira rodada parou na 25ª pergunta por um erro 503 ("alta demanda") e mostrou dois problemas.
+- **Primeiro problema, o filtro de entrega:** o Gemini aplicava o filtro de situação da entrega a reclamações de atraso e de não recebimento. Na base, porém:
+  - das 3.070 avaliações negativas que dizem "não recebi", só 20,7% têm o pedido registrado como não entregue (46,7% atrasado e 32,6% no prazo);
+  - das 1.024 que reclamam de atraso, só 50,6% estão registradas como atrasadas.
+  - O filtro escondia metade ou mais das avaliações relevantes. Uma explicação provável é que muitos clientes reclamam antes da entrega ou de pedidos registrados como entregues. O prompt passou a usar o filtro de entrega só quando a pergunta trata da situação registrada do pedido.
+  - O acerto dos filtros foi de 62,5%, nas 24 perguntas e com os filtros da busca, para 88,5%.
+- **Segundo problema, um juiz condescendente:** na primeira versão, o juiz conferia as afirmações contra a lista inteira e aprovou 102 de 102. A versão atual confere só as avaliações citadas em cada afirmação.
+- **Filtros esperados:** os filtros do conjunto de teste foram escritos para avaliar a busca, e 4 deles contrariam as regras do prompt de interpretação. Essas 4 perguntas ganharam o campo `filtros_esperados`, usado só nesta avaliação:
+  - "Como os clientes avaliam o atendimento?" e "Os clientes consideram que os produtos têm bom custo-benefício?" são neutras e não pedem filtro de nota;
+  - "Há problemas com nota fiscal?" fala de problemas, então pede nota até 2;
+  - "fim de 2017", pela regra do prompt, vai de outubro a dezembro.
+- **Erros que restam nos filtros:** em "Quais clientes receberam um produto diferente do que compraram?" e "O que dizem sobre envio do item errado?", o modelo não aplicou o filtro de nota de reclamação. É um erro conservador: sem o filtro, a busca ainda acha as reclamações (D13). Em "Como os clientes reagem quando a entrega atrasa?", não aplicou o filtro de atraso. É um caso ambíguo, e a regra nova prefere não filtrar.
+- **Afirmações reprovadas pelo juiz:**
+  - P03: "atraso e demora" atribuídos a um grupo de 4 avaliações em que uma não fala disso (generalização).
+  - P23: o juiz reprovou "adoro" porque a avaliação diz "Adorei". É um rigor excessivo, não um erro de conteúdo.
+- **Leitura manual:** conferi 4 respostas (atendimento, frete, qualidade e troca) contra o texto completo das avaliações citadas. Todas as citações estavam certas, inclusive uma que parecia errada ("o contato com a loja foi rápido e eficiente", que está no fim da avaliação citada). Encontrei 1 generalização que o juiz não marcou: no frete, "o preço elevado os faz desistir de compras" foi atribuído a 7 avaliações, mas só 2 dizem isso; as outras dizem apenas que o frete é caro.
+- **Conclusão:** o assistente recusa o que deve, cita sempre e quase não inventa. O erro mais comum é agrupar várias citações numa afirmação que só parte delas sustenta. Como o juiz é o mesmo modelo e deixou passar ao menos uma generalização, a fidelidade de 98,3% deve ser lida como um teto.
+
+## D19 — Interface em Streamlit
+
+- **Decisão:** o app (`streamlit run app.py`) tem quatro partes:
+  - a pergunta, com 6 exemplos clicáveis, incluindo um fora do escopo;
+  - o painel "Como entendi a pergunta", com a consulta enviada à busca, os filtros e o tipo da pergunta;
+  - a resposta com as citações em destaque e, nas perguntas de frequência, a tabela de temas;
+  - os cartões das avaliações citadas, com nota, categoria, estado, mês e entrega. As não citadas ficam numa seção recolhida.
+- **Modelos carregados uma vez:** o índice, os modelos e a marcação dos temas ficam em cache (`st.cache_resource`). Só a primeira pergunta paga o carregamento.
+- **Mostrar o que o sistema entendeu:** o painel de interpretação deixa visível cada decisão automática (filtros extraídos, período retirado da busca, pergunta de frequência). Assim o usuário percebe quando o assistente entendeu errado.
+- **Filtros ajustados à mão trocam só o campo escolhido:** no primeiro teste, os filtros manuais substituíam todos os extraídos. Com a categoria "brinquedos" escolhida, a pergunta "quais são as reclamações mais comuns?" perdeu o filtro de nota 1 a 2: a tabela de temas mostrou "Entrega rápida" no topo, enquanto o texto falava de reclamações. Agora só os campos mexidos na barra lateral substituem os extraídos. A mesma pergunta usa nota 1 a 2 com brinquedos (349 avaliações).
+- **Exemplos por tema nas perguntas de frequência:** os 10 exemplos vinham da busca por "reclamações mais comuns", uma consulta genérica. Isso trouxe avaliações vagas, como "depende de cliente", citada como exemplo de atraso. Agora os exemplos são 2 avaliações de cada tema mais frequente, sorteadas com semente fixa entre as que atendem aos filtros e têm ao menos 6 palavras, preferindo as que mencionam só aquele tema. Sem a preferência, "comprei dois kits e chegou apenas um" aparecia como exemplo de "Pedido não recebido", e não de "Entrega incompleta". Cada cartão informa de qual tema é o exemplo. A busca com reranker não roda nesse caso, então a resposta também fica mais rápida.
+- **Visual:** o tema escuro e a barra de ferramentas reduzida (sem o botão "Deploy") estão em `.streamlit/config.toml`. Os testes rodam o app de verdade com um assistente falso (`streamlit.testing`).
