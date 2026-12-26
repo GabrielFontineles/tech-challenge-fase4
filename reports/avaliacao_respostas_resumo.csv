@@ -1,0 +1,22 @@
+,valor
+perguntas,32
+fora_do_escopo_recusadas,6 de 6
+validas_recusadas_por_engano,0 de 26
+filtros_todos_corretos,0.885
+filtro_nota,0.923
+filtro_entrega,0.962
+filtro_categorias,1.0
+filtro_estados,1.0
+filtro_periodo,1.0
+citacoes_por_resposta,8.7
+respostas_sem_citacao,0
+citacoes_invalidas,0
+fidelidade_media,0.985
+respostas_100_fieis,24 de 26
+afirmacoes_nao_sustentadas,2
+afirmacoes_total,117
+respondem_a_pergunta,26 de 26
+perguntas_de_frequencia,3
+numeros_fora_da_contagem,0
+percentual_sem_contagem,0
+segundos_por_pergunta,13.7
