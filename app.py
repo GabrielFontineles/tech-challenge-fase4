@@ -8,7 +8,7 @@ import time
 
 import streamlit as st
 
-from src.app import apoio, servico
+from src.app import apoio, demo, servico
 from src.config import PERIODO_BASE
 from src.knowledge_base.temas import TEMAS
 from src.rag.pipeline import MENSAGEM_FORA_DO_ESCOPO, filtros_legiveis
@@ -47,6 +47,12 @@ with st.sidebar:
             periodo = None
         ajustes = apoio.montar_ajustes(nota, entregas, categorias, estados, periodo)
     st.divider()
+    modo_demo = st.toggle("Modo demonstração", help="Guarda cada resposta e reaproveita quando a mesma "
+                          "pergunta volta, sem chamar o Gemini. Útil para gravar o vídeo sem depender do servidor.")
+    if modo_demo:
+        n = demo.quantas()
+        st.caption(f"{n} resposta guardada." if n == 1 else f"{n} respostas guardadas.")
+    st.divider()
     st.caption(
         f"Base: {len(a.buscador.docs):,} avaliações com texto da Olist (2016 a 2018). ".replace(",", ".")
         + "Busca híbrida (semântica + BM25) com reranker; respostas do Gemini citando as avaliações. "
@@ -67,7 +73,12 @@ if enviar and pergunta.strip():
     with st.spinner("Interpretando, buscando e escrevendo a resposta..."):
         inicio = time.perf_counter()
         try:
-            st.session_state["resultado"] = a.perguntar(pergunta.strip(), ajustes=ajustes or None)
+            guardado = demo.carregar(pergunta.strip(), ajustes) if modo_demo else None
+            resultado = guardado or a.perguntar(pergunta.strip(), ajustes=ajustes or None)
+            if modo_demo and guardado is None:
+                demo.salvar(pergunta.strip(), ajustes, resultado)
+            st.session_state["resultado"] = resultado
+            st.session_state["guardado"] = guardado is not None
             st.session_state["ajustado"] = bool(ajustes)
             st.session_state["segundos"] = time.perf_counter() - inicio
             st.session_state.pop("erro", None)
@@ -76,7 +87,10 @@ if enviar and pergunta.strip():
             st.session_state.pop("resultado", None)
 
 if "erro" in st.session_state:
-    st.error("Não consegui falar com o modelo de linguagem agora. Tente de novo em alguns segundos.")
+    if st.session_state["erro"].startswith(("OSError", "MemoryError", "RuntimeError")):
+        st.error("Faltou memória ou houve um erro ao carregar os modelos. Feche outros programas e reinicie o app.")
+    else:
+        st.error("Não consegui falar com o modelo de linguagem agora. Tente de novo em alguns segundos.")
     st.caption(st.session_state["erro"])
 
 r = st.session_state.get("resultado")
@@ -97,7 +111,10 @@ with st.expander("Como entendi a pergunta", expanded=True):
     c2.markdown(f"**Filtros ({origem}):** {filtros_legiveis(r.filtros)}")
     tipo = "frequência (conta temas em toda a base filtrada)" if r.interpretacao.frequencia else "o que os clientes dizem"
     c3.markdown(f"**Tipo:** {tipo}")
-    st.caption(f"Respondido em {st.session_state['segundos']:.1f} s.")
+    if st.session_state.get("guardado"):
+        st.caption("Resposta guardada no modo demonstração (sem nova chamada ao Gemini).")
+    else:
+        st.caption(f"Respondido em {st.session_state['segundos']:.1f} s.")
 
 if r.evidencia_fraca:
     st.warning("As avaliações encontradas não respondem bem à pergunta; a resposta pode estar incompleta.")
@@ -124,6 +141,8 @@ def mostrar(cartao):
         if cartao["tema"]:
             st.caption(f"Exemplo do tema: {TEMAS[cartao['tema']][0]}")
         st.write(cartao["texto"])
+        if cartao["por_que"]:
+            st.caption(cartao["por_que"])
         st.caption(f"review_id: {cartao['review_id']}")
 
 
