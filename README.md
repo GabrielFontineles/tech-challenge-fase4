@@ -1,6 +1,8 @@
 # Voz do Cliente: RAG sobre as avaliações da Olist
 
-**FIAP Pós-Tech AI Scientist · Tech Challenge Fase 4** · Gabriel Fontineles
+**FIAP Pós-Tech AI Scientist · Tech Challenge Fase 4**
+
+**Equipe:** Gabriel Fontineles · Gabriel Kendy Sato · Josilene Oliveira Afonso · Katia Oliveira da Silva Costa · Yasmim de Oliveira Coelho
 
 [![Testes](https://github.com/GabrielFontineles/tech-challenge-fase4/actions/workflows/testes.yml/badge.svg)](https://github.com/GabrielFontineles/tech-challenge-fase4/actions/workflows/testes.yml)
 
@@ -38,9 +40,41 @@ flowchart LR
 2. **Buscar:** busca híbrida, com embeddings multilíngues (`intfloat/multilingual-e5-base`, no ChromaDB) e BM25, fundidos por RRF e com os filtros aplicados. Um *cross-encoder* (`BAAI/bge-reranker-v2-m3`) reordena os 30 primeiros e fica com 10. Nas perguntas de frequência, os temas são **contados em todas as avaliações** que atendem aos filtros, porque 10 exemplos não permitem contar.
 3. **Responder:** o Gemini recebe as avaliações numeradas e responde citando `[n]`. O código troca cada número pelo ID da avaliação e remove citações a números inexistentes. Nas respostas comuns ele não pode dar porcentagens; nas de frequência, só pode usar os números da contagem.
 
+### Uma pergunta, passo a passo
+
+Exemplo real: *"O que os clientes reclamaram da entrega no fim de 2017?"*
+
+1. **Processamento da pergunta:** o Gemini devolve, em JSON validado, a consulta `"O que os clientes reclamaram da entrega?"` (o período sai do texto e vira filtro), os filtros `nota 1–2` e `período 2017-10 a 2017-12` e o tipo "o que os clientes dizem" (não é frequência).
+2. **Representação vetorial:** a consulta vira um vetor de 768 dimensões com o `multilingual-e5-base`, com o prefixo `query:` que o modelo exige. As avaliações foram indexadas com o prefixo `passage:` (D7).
+3. **Recuperação:** o ChromaDB devolve as 100 avaliações mais próximas **dentro dos filtros**, o BM25 devolve as 100 com mais palavras em comum, e o RRF funde as duas listas. Textos idênticos viram um só representante (D11).
+4. **Seleção:** o reranker lê pergunta e avaliação juntas e fica com as 10 mais relevantes das 30 primeiras.
+5. **Construção do contexto:** as 10 avaliações vão para o Gemini numeradas, cada uma com seus metadados, neste formato:
+   ```
+   [1] nota 1 | moveis_decoracao | SP | 2017-11 | entrega: atrasada
+   Recebi uma mensagem de que houve um problema na entrega. Consultei o site e vi que os correios acusavam o não recebimento do produto. [...]
+
+   [2] nota 1 | moveis_decoracao | MG | 2017-11 | entrega: atrasada
+   Atraso na entrega sem dar satisfação ao cliente, que com certeza escolheu o produto com cuidado [...]
+   ```
+6. **Geração:** o Gemini responde só com base nesse contexto, citando `[n]` em cada afirmação. O código confere as citações, troca cada número pelo `review_id` e mostra os cartões das avaliações citadas.
+
 Cada avaliação citada aparece num cartão que diz **por que ela foi recuperada**: a posição na busca semântica, no BM25 e na fusão e a nota do reranker. Nas perguntas de frequência, o cartão diz de qual tema é o exemplo.
 
 ![Cartões das avaliações citadas, com o tema de cada exemplo](images/08_app_cartoes.png)
+
+## Preparação da base de conhecimento
+
+O passo a passo está em `src/knowledge_base/build_knowledge_base.py`, e cada escolha, com números, em [`docs/decisoes_tecnicas.md`](docs/decisoes_tecnicas.md).
+
+| Etapa | O que foi feito | Decisão |
+|---|---|---|
+| Seleção dos dados | Das 99.224 avaliações, 98.410 são únicas; 42.251 têm título ou comentário e viram documentos. As que só têm nota não podem servir de evidência. | D1, D4 |
+| Limpeza dos textos | Limpeza leve: espaços, quebras de linha e caracteres de controle. Acentos, pontuação e o "não" ficam, porque carregam sentido para os embeddings. | D2 |
+| Valores ausentes | Sem texto: fora da base (56.159). Sem título ou sem comentário: o documento usa o que existe. Sem data de entrega (1.869): situação "não entregue", nunca "no prazo". Sem categoria (1.116): "sem categoria", fora dos filtros de categoria. Nada é imputado. | D21 |
+| Organização dos documentos | Um documento por avaliação (título + comentário), sem chunking: a mediana é de 9 palavras e o máximo, 48. Textos curtos e repetidos ficam, porque contam nas frequências. | D3, D6 |
+| Metadados | Nota, mês da compra, estado, categoria, valor, frete e situação da entrega, para filtrar a busca e contextualizar cada evidência. | D5 |
+| Embeddings | `intfloat/multilingual-e5-base` (768 dimensões, local), escolhido contra o e5-small num teste com pares de frases em português. | D7, D8 |
+| Armazenamento e indexação | ChromaDB local, distância de cosseno, com os metadados filtráveis na própria busca vetorial; BM25 em memória para a busca por palavras. | D9, D10 |
 
 ## Resultados
 
@@ -56,18 +90,21 @@ Cada avaliação citada aparece num cartão que diz **por que ela foi recuperada
 
 O reranker corrige os erros da busca híbrida: uma palavra genérica que arrastava o BM25 ("pedidos", de 0,4 para 0,9) e um desvio de tema ("tempo", de 0,3 para 0,6).
 
-### Respostas (as mesmas 32 perguntas, assistente completo; D18)
+### Respostas (36 perguntas, assistente completo; D18 e D22)
+
+As 32 perguntas acima mais 4 perguntas sobre a loja que a base **não** responde.
 
 | Métrica | Resultado |
 |---|---|
 | Perguntas fora do escopo recusadas | **6 de 6** |
+| Perguntas sem evidência em que o sistema reconheceu o limite | **4 de 4** |
 | Perguntas válidas recusadas por engano | **0 de 26** |
-| Filtros extraídos totalmente corretos | 88,5% |
+| Filtros extraídos totalmente corretos | 84,6% |
 | Citações por resposta (inválidas) | 8,7 (0) |
-| Afirmações sustentadas pelas avaliações citadas | **115 de 117** |
+| Afirmações sustentadas pelas avaliações citadas | **101 de 110** (91,8%) |
 | Números fora da contagem nas perguntas de frequência | 0 |
 
-A fidelidade é medida por um juiz (o próprio Gemini) que confere cada afirmação **só contra as avaliações citadas nela**. Uma leitura manual de 4 respostas encontrou 1 generalização que o juiz deixou passar. Por isso os 98% são um teto, e o erro mais comum é atribuir a várias avaliações algo que só parte delas diz.
+A fidelidade é medida por um juiz (o próprio Gemini) que confere cada afirmação **só contra as avaliações citadas nela**. O erro mais comum é atribuir a várias avaliações algo que só parte delas diz. As respostas variam um pouco entre rodadas: a rodada anterior, de 32 perguntas, teve 115 de 117 afirmações sustentadas e 88,5% de filtros corretos (D22).
 
 ### O que os dados mostram (notebook 01 e D17)
 
@@ -75,6 +112,35 @@ A fidelidade é medida por um juiz (o próprio Gemini) que confere cada afirmaç
 - **O atraso define a nota:** são 9% de avaliações negativas quando a entrega chega no prazo e 78% a 80% quando atrasa mais de uma semana.
 - **Reclamações mais comuns** (10.854 avaliações com nota 1 ou 2): pedido não recebido (28,3%), reembolso ou cancelamento (10,9%), atraso (9,4%), entrega incompleta (8,6%) e atendimento (8,6%).
 - **O status registrado não conta toda a história:** só 20,7% das reclamações de "não recebi" estão registradas como "não entregue". Por isso o assistente não usa o filtro de entrega em reclamações (D18).
+
+## Quando não há evidência suficiente
+
+O enunciado pede que o sistema reconheça três situações em vez de inventar uma resposta. Cada uma tem um tratamento próprio:
+
+| Situação | O que o sistema faz | Resultado na avaliação |
+|---|---|---|
+| Pergunta fora do escopo ("Qual é a capital da França?") | O Gemini identifica na interpretação e o app recusa **sem buscar nem gerar** | 6 de 6 recusadas |
+| Nenhuma avaliação relevante (filtros sem nenhuma avaliação, como Roraima + informática + 2016) | A busca volta vazia e o app responde "Não encontrei avaliações com esses filtros", **sem chamar o modelo para gerar** | 2 de 2 |
+| Evidências insuficientes (assunto que as avaliações não tratam, como cashback ou Pix) | O Gemini é instruído a dizer que as avaliações não respondem e a marcar `sem_evidencia`; o app mostra um aviso. Nas 2 perguntas de teste, ele foi além e recusou como fora do escopo | 2 de 2 |
+
+A nota do reranker não decide a recusa: perguntas válidas e amplas recebem notas tão baixas quanto um pedido de poema (D15).
+
+## Metadados e qualidade da recuperação (desafio adicional)
+
+Cada avaliação carrega nota, mês da compra, estado, categoria e situação da entrega. O Gemini extrai da pergunta os filtros cabíveis ("reclamações" → nota 1 a 2; "fim de 2017" → outubro a dezembro de 2017), e eles são aplicados **dentro** da busca vetorial e do BM25. A busca só considera as avaliações que atendem aos filtros, em vez de filtrar depois e ficar com menos de 10 resultados.
+
+Nas 21 perguntas de teste que têm filtro, a mesma busca (híbrida + bge) com e sem os filtros:
+
+| | Precisão@10 | Acerto@1 | MRR |
+|---|---|---|---|
+| Com filtros de metadados | **0,814** | **0,810** | **0,905** |
+| Sem filtros | 0,595 | 0,429 | 0,643 |
+
+Parte do ganho é esperada, porque o critério de relevância exige a faixa de nota que o filtro aplica. Mas o efeito também aparece no conteúdo: em "Quais são as críticas à qualidade do material?", sem o filtro de nota entram avaliações nota 5 como "Material de qualidade." e "O material é de qualidade.", que falam do assunto mas não são críticas. Dois cuidados vieram da avaliação: o período sai do texto da busca e fica só no filtro, e a categoria fica nos dois (D14); e o filtro de entrega só é usado quando a pergunta trata da situação registrada do pedido, porque 79% das reclamações de "não recebi" não estão registradas como não entregues (D18).
+
+## Exemplos de perguntas e respostas
+
+O arquivo [`docs/exemplos_respostas.md`](docs/exemplos_respostas.md) traz respostas reais do assistente para as perguntas do próprio enunciado: as cinco de "Exemplos de exploração" (reclamações, entrega, elogios, insatisfação e evidências sobre prazo), duas do desafio de metadados e os dois casos de limite. Cada uma mostra como a pergunta foi entendida, a resposta e as avaliações citadas, com o motivo de cada uma ter sido recuperada. O arquivo é gerado por `python src/rag/gerar_exemplos.py`, sem edição manual.
 
 ## Como rodar
 
@@ -108,7 +174,8 @@ Também dá para perguntar pelo terminal e reproduzir as avaliações:
 python src/rag/perguntar.py "Quais são as reclamações mais comuns?"
 python src/evaluation/avaliar_busca.py        # métricas da busca (sem LLM)
 python src/evaluation/avaliar_respostas.py    # métricas das respostas (~85 chamadas ao Gemini)
-python -m pytest -q                           # 56 testes, com modelo de linguagem falso
+python src/rag/gerar_exemplos.py              # regenera docs/exemplos_respostas.md (~18 chamadas)
+python -m pytest -q                           # 58 testes, com modelo de linguagem falso
 ```
 
 ## Estrutura
@@ -123,10 +190,11 @@ src/
   rag/                      interpretar → buscar → responder
   evaluation/               avaliação da busca e das respostas
   app/                      funções de apoio da interface
-data/avaliacao/             32 perguntas de teste com critérios de relevância
+data/avaliacao/             36 perguntas de teste com critérios de relevância
 notebooks/                  análise exploratória dos textos
 reports/                    resultados das avaliações
-docs/decisoes_tecnicas.md   20 decisões (D1 a D20), com alternativas e números
+docs/decisoes_tecnicas.md   22 decisões (D1 a D22), com alternativas e números
+docs/exemplos_respostas.md  respostas reais para as perguntas do enunciado
 tests/                      testes automatizados
 ```
 
