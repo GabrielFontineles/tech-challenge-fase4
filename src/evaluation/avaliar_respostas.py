@@ -14,6 +14,8 @@ responder) e mede:
 - fidelidade: um modelo juiz separa a resposta em afirmacoes e marca as que nao
   sao sustentadas pelas avaliacoes citadas. Fidelidade = sustentadas / total;
 - resposta: se o juiz considera que a resposta responde a pergunta;
+- sem evidencia: 4 perguntas sobre a loja que a base nao responde (cashback, Pix,
+  filtros sem nenhuma avaliacao); o certo e reconhecer o limite (D22);
 - numeros: nas perguntas de frequencia, se todo numero da resposta esta na
   contagem de temas; nas demais, se a resposta usa percentuais, o que o prompt
   proibe (verificacoes automaticas, sem juiz).
@@ -136,9 +138,20 @@ def avaliar_pergunta(assistente, gerar_juiz, p: dict) -> dict:
     inicio = time.perf_counter()
     r = assistente.perguntar(p["pergunta"])
     segundos = time.perf_counter() - inicio
+    sem_base = bool(p.get("sem_evidencia"))
     linha = {"id": p["id"], "pergunta": p["pergunta"], "escopo_esperado": p["escopo"],
+             "sem_evidencia_esperada": sem_base,
              "no_escopo": r.no_escopo, "motivo": r.interpretacao.motivo if r.interpretacao else "",
              "resposta": r.resposta, "segundos_resposta": round(segundos, 1)}
+    if sem_base:
+        # pergunta sobre a loja sem evidencia na base (D22): o certo e o sistema reconhecer
+        # o limite (recusar, marcar sem evidencia ou nao achar avaliacoes), nao inventar
+        linha.update({"sem_evidencia": r.sem_evidencia, "n_evidencias": len(r.evidencias),
+                      "n_citacoes": len(r.numeros_citados),
+                      "filtros": {k: v for k, v in vars(r.filtros).items() if v not in (None, [])}
+                                 if r.filtros else {},
+                      "reconheceu_limite": (not r.no_escopo) or r.sem_evidencia or r.evidencias.empty})
+        return linha
     if not r.no_escopo:
         return linha
 
@@ -166,13 +179,20 @@ def avaliar_pergunta(assistente, gerar_juiz, p: dict) -> dict:
 
 def resumir(linhas: list[dict]) -> pd.DataFrame:
     d = pd.DataFrame(linhas)
+    if "sem_evidencia_esperada" not in d:
+        d["sem_evidencia_esperada"] = False
+    d["sem_evidencia_esperada"] = d["sem_evidencia_esperada"].map(lambda v: v is True)
+    sem_base = d[d["sem_evidencia_esperada"]]
+    d = d[~d["sem_evidencia_esperada"]]
     fora, dentro = d[~d["escopo_esperado"]], d[d["escopo_esperado"]]
     respondidas = dentro[dentro["no_escopo"]]
     m = {
-        "perguntas": len(d),
+        "perguntas": len(d) + len(sem_base),
         "fora_do_escopo_recusadas": f"{(~fora['no_escopo']).sum()} de {len(fora)}",
         "validas_recusadas_por_engano": f"{(~dentro['no_escopo']).sum()} de {len(dentro)}",
     }
+    if len(sem_base):
+        m["sem_evidencia_reconhecidas"] = f"{int(sem_base['reconheceu_limite'].sum())} de {len(sem_base)}"
     if len(respondidas):
         acertos = pd.DataFrame(respondidas["acerto_filtros"].tolist())
         m["filtros_todos_corretos"] = round(acertos.all(axis=1).mean(), 3)

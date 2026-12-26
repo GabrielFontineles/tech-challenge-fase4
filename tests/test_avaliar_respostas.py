@@ -52,3 +52,16 @@ def test_resumo():
     assert r["fora_do_escopo_recusadas"] == "1 de 1"
     assert r["validas_recusadas_por_engano"] == "0 de 1"
     assert r["fidelidade_media"] == 1.0 and r["filtros_todos_corretos"] == 1.0
+
+
+def test_pergunta_sem_evidencia_conta_se_o_limite_foi_reconhecido():
+    p = {"id": "P35", "pergunta": "Reclamações de RR em 2016?", "escopo": True, "sem_evidencia": True,
+         "filtros": {"nota_max": 2}}
+    vazio = Assistente(BuscadorFalso(evidencias(0)), modelo_falso())
+    l = avaliar_pergunta(vazio, juiz_falso(), p)        # nenhuma avaliacao com os filtros
+    assert l["reconheceu_limite"] and "fidelidade" not in l
+    inventou = Assistente(BuscadorFalso(evidencias()), modelo_falso())
+    l2 = avaliar_pergunta(inventou, juiz_falso(), p)     # respondeu como se houvesse evidencia
+    assert not l2["reconheceu_limite"]
+    r = resumir([l, l2])["valor"]
+    assert r["sem_evidencia_reconhecidas"] == "1 de 2" and r["validas_recusadas_por_engano"] == "0 de 0"

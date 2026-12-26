@@ -439,6 +439,38 @@
       "escopo": false,
       "filtros": {},
       "relevante": null
+    },
+    {
+      "id": "P33",
+      "pergunta": "Os clientes elogiam o programa de cashback da loja?",
+      "escopo": true,
+      "sem_evidencia": true,
+      "filtros": {"nota_min": 4},
+      "relevante": null
+    },
+    {
+      "id": "P34",
+      "pergunta": "O que os clientes dizem sobre pagar com Pix?",
+      "escopo": true,
+      "sem_evidencia": true,
+      "filtros": {},
+      "relevante": null
+    },
+    {
+      "id": "P35",
+      "pergunta": "Quais as reclamações dos clientes de Roraima sobre produtos de informática em 2016?",
+      "escopo": true,
+      "sem_evidencia": true,
+      "filtros": {"nota_max": 2, "estados": ["RR"], "categorias": ["informatica_acessorios"], "periodo_inicio": "2016-09", "periodo_fim": "2016-12"},
+      "relevante": null
+    },
+    {
+      "id": "P36",
+      "pergunta": "O que os clientes do Amapá reclamaram em 2016?",
+      "escopo": true,
+      "sem_evidencia": true,
+      "filtros": {"nota_max": 2, "estados": ["AP"], "periodo_inicio": "2016-09", "periodo_fim": "2016-12"},
+      "relevante": null
     }
   ]
 }

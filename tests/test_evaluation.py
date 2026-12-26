@@ -19,13 +19,14 @@ def test_conjunto_de_perguntas_e_valido(conjunto):
     temas, perguntas = conjunto
     ids = [p["id"] for p in perguntas]
     assert len(ids) == len(set(ids))
-    assert sum(p["escopo"] for p in perguntas) == 26
+    assert sum(p["escopo"] and not p.get("sem_evidencia") for p in perguntas) == 26
     assert sum(not p["escopo"] for p in perguntas) == 6
+    assert sum(bool(p.get("sem_evidencia")) for p in perguntas) == 4   # no escopo, sem evidencia na base
     for padrao in temas.values():
         re.compile(padrao)
     for p in perguntas:
         Filtros(**p["filtros"])            # filtros com nomes validos
-        if p["escopo"]:
+        if p["escopo"] and not p.get("sem_evidencia"):
             assert set(p["relevante"]["temas"]) <= set(temas)
         else:
             assert p["relevante"] is None

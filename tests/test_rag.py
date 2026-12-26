@@ -171,3 +171,14 @@ def test_ajustes_trocam_so_os_campos_escolhidos():
     Assistente(buscador, modelo_falso()).perguntar("Reclamações?", ajustes={"categorias": ["cama_mesa_banho"]})
     f = buscador.chamadas[0][1]
     assert f.nota_max == 2 and f.categorias == ["cama_mesa_banho"]     # a nota extraida continua
+
+
+def test_exemplo_em_markdown():
+    from src.rag.gerar_exemplos import bloco
+    r = Assistente(BuscadorFalso(evidencias()), modelo_falso()).perguntar("Reclamações de atraso?")
+    texto = bloco("Investigação", r)
+    assert texto.startswith("## Investigação") and "**Pergunta:** Reclamações de atraso?" in texto
+    assert "filtros: nota 1-2" in texto and "**[1]** nota 1" in texto and "`id1`" in texto
+    fora = Assistente(BuscadorFalso(evidencias()),
+                      modelo_falso(Interpretacao(no_escopo=False, motivo="geral", consulta="x"))).perguntar("Capital?")
+    assert "Motivo da recusa" in bloco("Limite", fora)
