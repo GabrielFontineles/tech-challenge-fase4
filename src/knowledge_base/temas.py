@@ -111,7 +111,7 @@ def formatar_contagem(tabela: pd.DataFrame, total: int, limite: int = 12) -> str
               f"(uma avaliação pode ter mais de um tema):"]
     corpo = tabela[tabela["tema"] != "sem_tema"].head(limite)
     for r in corpo.itertuples(index=False):
-        linhas.append(f"- {r.rotulo} ({r.tipo}): {r.avaliacoes} de {total} ({_pct(r.percentual)})")
+        linhas.append(f"- {r.rotulo}: {r.avaliacoes} de {total} ({_pct(r.percentual)})")
     resto = tabela[tabela["tema"] == "sem_tema"]
     if not resto.empty:
         r = resto.iloc[0]
