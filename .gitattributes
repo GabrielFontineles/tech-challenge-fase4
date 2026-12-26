@@ -1,0 +1,2 @@
+# Notebooks contam como documentacao, nao como linguagem do projeto
+*.ipynb linguist-documentation
