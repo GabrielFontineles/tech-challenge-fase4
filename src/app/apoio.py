@@ -54,6 +54,28 @@ def estrelas(nota: int) -> str:
     return f"nota {int(nota)} " + "★" * int(nota)
 
 
+def _posicao(valor) -> str:
+    return "fora dos 100 primeiros" if valor is None or pd.isna(valor) else f"{int(valor)}º"
+
+
+def por_que(r) -> Optional[str]:
+    """Explica por que a avaliacao foi recuperada: posicao em cada busca e nota do reranker."""
+    if getattr(r, "tema_exemplo", None):
+        return None            # exemplo sorteado de um tema (perguntas de frequencia)
+    if not hasattr(r, "posicao_fusao"):
+        return None
+    partes = [f"busca semântica: {_posicao(getattr(r, 'rank_semantico', None))}",
+              f"BM25: {_posicao(getattr(r, 'rank_bm25', None))}",
+              f"fusão: {_posicao(r.posicao_fusao)}"]
+    nota = getattr(r, "score_reranker", None)
+    if nota is not None and not pd.isna(nota):
+        partes.append(f"reranker: {nota:.2f}".replace(".", ","))
+    iguais = getattr(r, "n_textos_iguais", 1)
+    if iguais and iguais > 1:
+        partes.append(f"{int(iguais)} avaliações com este texto")
+    return "Por que apareceu: " + " · ".join(partes)
+
+
 def cartoes(evidencias: pd.DataFrame, numeros_citados: Sequence[int]) -> tuple[list[dict], list[dict]]:
     """Separa as avaliacoes recuperadas em citadas (na ordem dos numeros) e nao citadas."""
     todos = []
@@ -62,7 +84,7 @@ def cartoes(evidencias: pd.DataFrame, numeros_citados: Sequence[int]) -> tuple[l
             "numero": n, "nota": int(r.review_score), "estrelas": estrelas(r.review_score),
             "categoria": nome_categoria(r.categoria), "estado": r.customer_state, "mes": r.ano_mes,
             "entrega": ENTREGAS.get(r.entrega, r.entrega), "texto": r.texto, "review_id": r.review_id,
-            "tema": getattr(r, "tema_exemplo", None),
+            "tema": getattr(r, "tema_exemplo", None), "por_que": por_que(r),
         })
     citados = set(numeros_citados)
     return [c for c in todos if c["numero"] in citados], [c for c in todos if c["numero"] not in citados]

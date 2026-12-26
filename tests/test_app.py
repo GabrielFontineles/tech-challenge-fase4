@@ -56,3 +56,30 @@ def test_app_frequencia_mostra_tabela_de_temas(monkeypatch):
                                               frequencia=True, nota_max=2))
     assert any(s.value.startswith("Temas em 2 avaliações") for s in at.subheader)
     assert at.dataframe and "Pedido não recebido" in at.dataframe[0].value["Tema"].tolist()
+
+
+def test_por_que_apareceu():
+    e = evidencias(2).assign(rank_semantico=[3, None], rank_bm25=[12, 1], posicao_fusao=[1, 2],
+                             score_reranker=[0.91, 0.2], n_textos_iguais=[1, 5])
+    citados, _ = apoio.cartoes(e, [1, 2])
+    assert citados[0]["por_que"] == "Por que apareceu: busca semântica: 3º · BM25: 12º · fusão: 1º · reranker: 0,91"
+    assert "busca semântica: fora dos 100 primeiros" in citados[1]["por_que"]
+    assert citados[1]["por_que"].endswith("5 avaliações com este texto")
+    sorteado, _ = apoio.cartoes(evidencias(1).assign(tema_exemplo=["atraso"]), [1])
+    assert sorteado[0]["por_que"] is None
+
+
+def test_modo_demonstracao_guarda_e_reaproveita(tmp_path):
+    import pickle
+    from src.app import demo
+    resultado = Assistente(BuscadorFalso(evidencias()), modelo_falso()).perguntar("Reclamações?")
+    assert demo.carregar("Reclamações?", None, tmp_path) is None
+    demo.salvar("Reclamações?", None, resultado, tmp_path)
+    volta = demo.carregar("  reclamações? ", None, tmp_path)           # caixa e espacos nao importam
+    assert volta.resposta == resultado.resposta and volta.filtros == resultado.filtros
+    assert volta.interpretacao == resultado.interpretacao and volta.evidencias.equals(resultado.evidencias)
+    assert demo.carregar("Reclamações?", {"categorias": ["brinquedos"]}, tmp_path) is None
+    assert demo.quantas(tmp_path) == 1
+    # no disco so ha tipos simples e DataFrames: sobrevive ao Streamlit recarregar os modulos
+    bruto = pickle.loads(next(tmp_path.glob("*.pkl")).read_bytes())
+    assert isinstance(bruto, dict) and isinstance(bruto["interpretacao"], dict)
