@@ -53,8 +53,10 @@ CONFIGURACOES = {
     "hibrida_mmr_0.5": {"modo": "hibrida", "diversificar": True, "lambda_mmr": 0.5, "reranker": None},
     "hibrida_rerank_minilm": {"modo": "hibrida", "reranker": "minilm"},
     "hibrida_rerank_bge": {"modo": "hibrida", "reranker": "bge"},
+    # a mesma busca sem os filtros de metadados: mede quanto eles ajudam (D22)
+    "hibrida_rerank_bge_sem_filtros": {"modo": "hibrida", "reranker": "bge", "sem_filtros": True},
 }
-COM_RERANKER = [n for n, c in CONFIGURACOES.items() if c.get("reranker")]
+COM_RERANKER = [n for n, c in CONFIGURACOES.items() if c.get("reranker") and not c.get("sem_filtros")]
 
 
 def consulta(pergunta: dict) -> str:
@@ -100,7 +102,8 @@ def diversidade(vetores):
 
 def main():
     temas, perguntas = carregar_perguntas()
-    no_escopo = [p for p in perguntas if p["escopo"]]
+    # perguntas no escopo SEM evidencia na base (D22) ficam para a avaliacao das respostas
+    no_escopo = [p for p in perguntas if p["escopo"] and not p.get("sem_evidencia")]
     print(f"Perguntas no escopo: {len(no_escopo)} | configuracoes: {len(CONFIGURACOES)}")
     print("Carregando indice e modelo...")
     buscador = Buscador()
@@ -113,7 +116,8 @@ def main():
         filtros = Filtros(**p["filtros"])
         for nome, cfg in CONFIGURACOES.items():
             inicio = time.perf_counter()
-            r = buscador.buscar(consulta(p), k=K, filtros=filtros, **cfg)
+            cfg = dict(cfg)
+            r = buscador.buscar(consulta(p), k=K, filtros=None if cfg.pop("sem_filtros", False) else filtros, **cfg)
             segundos = time.perf_counter() - inicio
             rel = [relevante(t, n) for t, n in zip(r["texto"], r["review_score"])]
             linha = {"id": p["id"], "pergunta": p["pergunta"], "configuracao": nome, **metricas(rel),
@@ -152,6 +156,11 @@ def main():
     print("\nPrecisao@10 por pergunta:")
     print(detalhe.pivot(index="id", columns="configuracao", values="precisao@10")
           [list(CONFIGURACOES)].round(1).to_string())
+    com_filtro = [p["id"] for p in no_escopo if p["filtros"]]
+    sub = detalhe[detalhe["id"].isin(com_filtro)]
+    print(f"\nContribuicao dos filtros de metadados ({len(com_filtro)} perguntas com filtro):")
+    print(sub[sub["configuracao"].isin(["hibrida_rerank_bge", "hibrida_rerank_bge_sem_filtros"])]
+          .groupby("configuracao")[["precisao@10", "acerto@1", "mrr"]].mean().round(3).to_string())
     print("\nMaior nota do reranker: perguntas no escopo x fora do escopo")
     print(escopo.groupby(["configuracao", "escopo"])["maior_nota"]
           .describe()[["min", "25%", "50%", "max"]].round(2).to_string())
