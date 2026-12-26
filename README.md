@@ -2,6 +2,8 @@
 
 **FIAP Pós-Tech AI Scientist · Tech Challenge Fase 4** · Gabriel Fontineles
 
+[![Testes](https://github.com/GabrielFontineles/tech-challenge-fase4/actions/workflows/testes.yml/badge.svg)](https://github.com/GabrielFontineles/tech-challenge-fase4/actions/workflows/testes.yml)
+
 Um assistente que responde, em linguagem natural, perguntas sobre o que os clientes da Olist escreveram nas avaliações, com cada afirmação ligada às avaliações que a sustentam:
 
 > *"Quais são as reclamações mais comuns?"* · *"O que os clientes reclamaram da entrega no fim de 2017?"* · *"O que os clientes de cama, mesa e banho mais elogiam?"*
@@ -35,6 +37,8 @@ flowchart LR
 1. **Interpretar:** o Gemini decide se a pergunta é sobre as avaliações (se não for, o assistente recusa sem buscar), extrai filtros (nota, categoria, estado, período, situação da entrega), reescreve a consulta sem o período e diz se a pergunta é de frequência ("o que é mais comum"). O código confere tudo o que ele devolve.
 2. **Buscar:** busca híbrida, com embeddings multilíngues (`intfloat/multilingual-e5-base`, no ChromaDB) e BM25, fundidos por RRF e com os filtros aplicados. Um *cross-encoder* (`BAAI/bge-reranker-v2-m3`) reordena os 30 primeiros e fica com 10. Nas perguntas de frequência, os temas são **contados em todas as avaliações** que atendem aos filtros, porque 10 exemplos não permitem contar.
 3. **Responder:** o Gemini recebe as avaliações numeradas e responde citando `[n]`. O código troca cada número pelo ID da avaliação e remove citações a números inexistentes. Nas respostas comuns ele não pode dar porcentagens; nas de frequência, só pode usar os números da contagem.
+
+Cada avaliação citada aparece num cartão que diz **por que ela foi recuperada**: a posição na busca semântica, no BM25 e na fusão e a nota do reranker. Nas perguntas de frequência, o cartão diz de qual tema é o exemplo.
 
 ![Cartões das avaliações citadas, com o tema de cada exemplo](images/08_app_cartoes.png)
 
@@ -96,7 +100,7 @@ python -m pip install -r requirements.txt
    ```bash
    python -m streamlit run app.py
    ```
-   A primeira pergunta carrega os modelos (cerca de 30 s; na primeira execução, o reranker de 2,3 GB é baixado). As seguintes levam cerca de 10 a 20 s, a maior parte esperando o Gemini.
+   A primeira pergunta carrega os modelos (cerca de 30 s; na primeira execução, o reranker de 2,3 GB é baixado). As seguintes levam cerca de 10 a 20 s, a maior parte esperando o Gemini. O **modo demonstração**, na barra lateral, guarda as respostas e as reaproveita sem chamar o Gemini, útil quando o nível gratuito está instável.
 
 Também dá para perguntar pelo terminal e reproduzir as avaliações:
 
@@ -104,7 +108,7 @@ Também dá para perguntar pelo terminal e reproduzir as avaliações:
 python src/rag/perguntar.py "Quais são as reclamações mais comuns?"
 python src/evaluation/avaliar_busca.py        # métricas da busca (sem LLM)
 python src/evaluation/avaliar_respostas.py    # métricas das respostas (~85 chamadas ao Gemini)
-python -m pytest -q                           # 54 testes, com modelo de linguagem falso
+python -m pytest -q                           # 56 testes, com modelo de linguagem falso
 ```
 
 ## Estrutura
@@ -122,7 +126,7 @@ src/
 data/avaliacao/             32 perguntas de teste com critérios de relevância
 notebooks/                  análise exploratória dos textos
 reports/                    resultados das avaliações
-docs/decisoes_tecnicas.md   19 decisões (D1 a D19), com alternativas e números
+docs/decisoes_tecnicas.md   20 decisões (D1 a D20), com alternativas e números
 tests/                      testes automatizados
 ```
 
