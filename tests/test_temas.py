@@ -44,7 +44,7 @@ def test_formatar_contagem_com_virgula():
     m = marcar_temas(textos("Não recebi", "Não recebi", "ok"))
     texto = formatar_contagem(*contar_temas(m))
     assert "Contagem de temas em 3 avaliações" in texto
-    assert "Pedido não recebido (reclamacao): 2 de 3 (66,7%)" in texto
+    assert "Pedido não recebido: 2 de 3 (66,7%)" in texto
     assert texto.splitlines()[-1].startswith("- Nenhum tema identificado: 1 de 3")
 
 

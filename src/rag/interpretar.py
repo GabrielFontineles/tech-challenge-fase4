@@ -53,7 +53,9 @@ dados da empresa que os clientes não escreveriam (faturamento, telefone, númer
 período (datas, meses, anos), que vira filtro. Mantenha o assunto e a categoria do produto.
 4. frequencia: true se a pergunta pede o que é mais comum ou frequente, um ranking, \
 "principais", quantidade ou proporção ("quais as reclamações mais comuns", "quanto se reclama \
-de atraso"). false para perguntas sobre o que os clientes dizem de um assunto.
+de atraso"). false para perguntas sobre o que os clientes dizem de um assunto e para pedidos de \
+avaliações ou evidências que sustentem algo ("quais avaliações mostram...", "que evidências há de..."): \
+esses pedem as avaliações mais relevantes da busca, não uma contagem.
 5. Filtros, somente quando a pergunta indicar claramente:
 - reclamações, problemas, críticas, insatisfação: nota_max 2. Elogios, satisfação: nota_min 4. \
 Perguntas neutras ("o que dizem", "como avaliam"): sem filtro de nota.
