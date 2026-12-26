@@ -28,6 +28,10 @@ Regras:
 - Toda afirmação sobre o que os clientes dizem deve citar as avaliações que a sustentam, \
 no formato [n] ou [n, m]. Não cite números que não estão na lista.
 - Agrupe as avaliações em temas e comece pelos temas com mais avaliações. Pode citar trechos curtos.
+- Use aspas só para trechos do texto das avaliações. Nota, categoria, estado, mês e entrega são \
+metadados, não palavras dos clientes.
+- Cada citação deve sustentar a afirmação sozinha: não junte numa afirmação avaliações que dizem \
+coisas diferentes.
 - Não invente fatos e não use conhecimento externo. {regra_numeros}
 - Se as avaliações não respondem à pergunta, diga isso em uma frase e marque sem_evidencia = true.
 - Seja direto: de 3 a 8 frases, em português correto, com acentos."""
