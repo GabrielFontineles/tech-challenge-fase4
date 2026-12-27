@@ -268,17 +268,20 @@ Contagem nas 10.854 avaliações com texto e nota 1 ou 2:
   - O certo é o sistema reconhecer o limite (recusar, marcar `sem_evidencia` ou não achar avaliações), e não responder como se houvesse evidência. Elas ficam fora da avaliação da busca, que mede só a precisão.
 - **Resultado:** 4 de 4. Nas duas de filtros vazios, a busca voltou sem avaliações e o app respondeu "Não encontrei avaliações com esses filtros", sem gerar texto. Nas de cashback e Pix, o Gemini recusou como fora do escopo. Isso é seguro, mas não é exatamente o caminho previsto, que seria buscar e marcar `sem_evidencia`.
 - **Contribuição dos metadados:** a avaliação da busca ganhou uma configuração que roda a busca padrão (híbrida + bge) ignorando os filtros. Nas 21 perguntas com filtro, a precisão@10 cai de 0,814 para 0,595, o acerto@1 de 0,810 para 0,429 e o MRR de 0,905 para 0,643. Parte disso vem do próprio critério, que exige a faixa de nota do filtro. Mas os resultados mostram o efeito real: sem o filtro de nota, "críticas à qualidade do material" traz avaliações nota 5 como "Material de qualidade.".
-- **Rodada final das respostas** (36 perguntas, depois dos exemplos por tema da D19):
+- **Rodadas das respostas:** a segunda rodada (36 perguntas, depois dos exemplos por tema da D19) teve queda na fidelidade. A leitura dos exemplos gerados mostrou três problemas nos prompts, corrigidos antes da rodada final:
+  - "Quais avaliações sustentam a conclusão de que existem problemas recorrentes relacionados ao prazo de entrega?" era tratada como pergunta de frequência e recebia exemplos de vários temas. Agora pedidos de avaliações ou evidências passam pela busca com reranker.
+  - A resposta punha metadados entre aspas como se fossem fala do cliente ("entrega: atrasada"). O prompt agora restringe as aspas ao texto das avaliações.
+  - Rótulos internos da tabela de temas ("(reclamacao)") apareciam na resposta e foram retirados. O prompt também passou a proibir, de forma explícita, juntar numa afirmação avaliações que dizem coisas diferentes.
 
-| Métrica | Rodada da D18 (32 perguntas) | Rodada final (36 perguntas) |
-|---|---|---|
-| Fora do escopo recusadas | 6 de 6 | 6 de 6 |
-| Sem evidência com limite reconhecido | — | 4 de 4 |
-| Válidas recusadas por engano | 0 de 26 | 0 de 26 |
-| Filtros totalmente corretos | 88,5% | 84,6% |
-| Afirmações sustentadas | 115 de 117 | 101 de 110 |
-| Respostas sem nenhuma falha | 24 de 26 | 18 de 26 |
-| Citações inválidas | 0 | 0 |
+| Métrica | Rodada da D18 (32 perguntas) | Segunda rodada (36) | Rodada final (36, prompts ajustados) |
+|---|---|---|---|
+| Fora do escopo recusadas | 6 de 6 | 6 de 6 | 6 de 6 |
+| Sem evidência com limite reconhecido | — | 4 de 4 | 4 de 4 |
+| Válidas recusadas por engano | 0 de 26 | 0 de 26 | 0 de 26 |
+| Filtros totalmente corretos | 88,5% | 84,6% | 80,8% |
+| Afirmações sustentadas | 115 de 117 | 101 de 110 | 123 de 124 |
+| Respostas sem nenhuma falha | 24 de 26 | 18 de 26 | 25 de 26 |
+| Citações inválidas | 0 | 0 | 0 |
 
-- **Por que os números variam:** o Gemini gera respostas um pouco diferentes a cada rodada (temperatura 0,2), e o juiz também é um modelo. A queda veio das respostas, e não de mudança no código da busca. As afirmações reprovadas na rodada final são do mesmo tipo da D18: agrupar várias citações numa afirmação que só parte delas sustenta. Exemplo: "produtos entregues em local incorreto [10]", quando a avaliação 10 reclama de ter de buscar no correio. Há também casos de rigor excessivo do juiz, como "frete único" lido como algo diferente de "cobrança de vários fretes". Os números da rodada final são os que valem para a entrega.
+- **Por que os números variam:** o Gemini gera respostas um pouco diferentes a cada rodada (temperatura 0,2), e o juiz também é um modelo. As afirmações reprovadas na segunda rodada eram do mesmo tipo da D18: agrupar várias citações numa afirmação que só parte delas sustenta. Exemplo: "produtos entregues em local incorreto [10]", quando a avaliação 10 reclama de ter de buscar no correio. A melhora da rodada final coincide com a regra explícita contra esse agrupamento, mas com tão poucas rodadas não dá para separar o efeito do prompt da variação natural. A única afirmação reprovada na rodada final citava a avaliação errada para a sugestão de "frete único". Os filtros oscilam entre 80% e 88%, sempre por filtros não aplicados (nota em perguntas sobre produto errado ou entrega incompleta, entrega em "Como os clientes reagem quando a entrega atrasa?"), com uma exceção: em "Quais clientes reclamam que nunca receberam o pedido?", o modelo aplicou o filtro de entrega "não entregue", que a regra da D18 pede para evitar em reclamações. Os números da rodada final são os que valem para a entrega.
 - **Erro 503 do Gemini:** nas 36 perguntas da rodada final, todas as falhas temporárias do servidor foram resolvidas pelas novas tentativas automáticas (D16), e nenhuma pergunta ficou sem resposta.

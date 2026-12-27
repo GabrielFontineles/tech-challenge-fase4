@@ -99,12 +99,12 @@ As 32 perguntas acima mais 4 perguntas sobre a loja que a base **não** responde
 | Perguntas fora do escopo recusadas | **6 de 6** |
 | Perguntas sem evidência em que o sistema reconheceu o limite | **4 de 4** |
 | Perguntas válidas recusadas por engano | **0 de 26** |
-| Filtros extraídos totalmente corretos | 84,6% |
+| Filtros extraídos totalmente corretos | 80,8% |
 | Citações por resposta (inválidas) | 8,7 (0) |
-| Afirmações sustentadas pelas avaliações citadas | **101 de 110** (91,8%) |
+| Afirmações sustentadas pelas avaliações citadas | **123 de 124** (99,2%) |
 | Números fora da contagem nas perguntas de frequência | 0 |
 
-A fidelidade é medida por um juiz (o próprio Gemini) que confere cada afirmação **só contra as avaliações citadas nela**. O erro mais comum é atribuir a várias avaliações algo que só parte delas diz. As respostas variam um pouco entre rodadas: a rodada anterior, de 32 perguntas, teve 115 de 117 afirmações sustentadas e 88,5% de filtros corretos (D22).
+A fidelidade é medida por um juiz (o próprio Gemini) que confere cada afirmação **só contra as avaliações citadas nela**. O erro mais comum é atribuir a várias avaliações algo que só parte delas diz. As respostas variam entre rodadas: nas três rodadas feitas, as afirmações sustentadas foram 115 de 117, 101 de 110 e 123 de 124. A última veio depois de reforçar no prompt a regra de não agrupar citações; é a que vale para a entrega, mas a variação mostra que o número não é exato (D22). Os erros de filtro são conservadores: em 5 perguntas, o modelo deixou de aplicar um filtro, e a busca acha as avaliações mesmo assim.
 
 ### O que os dados mostram (notebook 01 e D17)
 
@@ -121,7 +121,7 @@ O enunciado pede que o sistema reconheça três situações em vez de inventar u
 |---|---|---|
 | Pergunta fora do escopo ("Qual é a capital da França?") | O Gemini identifica na interpretação e o app recusa **sem buscar nem gerar** | 6 de 6 recusadas |
 | Nenhuma avaliação relevante (filtros sem nenhuma avaliação, como Roraima + informática + 2016) | A busca volta vazia e o app responde "Não encontrei avaliações com esses filtros", **sem chamar o modelo para gerar** | 2 de 2 |
-| Evidências insuficientes (assunto que as avaliações não tratam, como cashback ou Pix) | O Gemini é instruído a dizer que as avaliações não respondem e a marcar `sem_evidencia`; o app mostra um aviso. Nas 2 perguntas de teste, ele foi além e recusou como fora do escopo | 2 de 2 |
+| Evidências insuficientes (assunto que as avaliações não tratam, como cashback ou Pix) | O Gemini é instruído a dizer que as avaliações não respondem e a marcar `sem_evidencia`; o app mostra um aviso. Na avaliação, as 2 perguntas foram recusadas como fora do escopo; nos [exemplos](docs/exemplos_respostas.md), a do cashback seguiu o caminho previsto (busca, resposta "as avaliações não mencionam" e aviso) | 2 de 2 |
 
 A nota do reranker não decide a recusa: perguntas válidas e amplas recebem notas tão baixas quanto um pedido de poema (D15).
 
