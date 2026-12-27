@@ -242,3 +242,46 @@ Contagem nas 10.854 avaliações com texto e nota 1 ou 2:
 - **"Por que apareceu":** cada cartão de avaliação mostra a posição dela na busca semântica, no BM25 e na fusão, a nota do reranker e quantas avaliações têm o mesmo texto. Assim dá para ver, num caso real, uma avaliação que uma das buscas deixou de fora e a outra trouxe, e como o reranker decidiu no fim. É a interpretação do resultado que faltou na Fase 3 ("poderia ter explorado mais a interpretação das variáveis importantes"). Nos exemplos das perguntas de frequência, o cartão mostra de qual tema veio, porque ali não há busca.
 - **Modo demonstração:** o nível gratuito do Gemini devolveu erro 503 em quase todas as rodadas de avaliação. Com o modo ligado, o app guarda cada resposta em `data/demo/`, fora do Git, usando a pergunta e os filtros ajustados como chave. Quando a mesma pergunta volta, ele mostra a resposta guardada sem chamar o modelo e avisa isso no painel. Perguntas novas continuam ao vivo. A resposta vai para o disco como um dicionário simples, não como objeto: no primeiro teste, guardar o objeto direto falhou (`PicklingError`), porque o Streamlit recarrega os módulos quando o código muda.
 - **Versões fixas:** o `requirements.txt` passou a fixar as versões usadas no desenvolvimento (por exemplo, streamlit 1.69.0, chromadb 1.5.9, google-genai 3.12.0, sentence-transformers 6.3.0, transformers 5.27.1 e torch 2.15.0). Sem isso, uma instalação feita semanas depois pode trazer versões incompatíveis.
+
+## D21 — Tratamento de valores ausentes
+
+- **Decisão:** nenhum valor ausente é imputado. Cada tipo de ausência tem uma regra explícita, e o que falta continua visível como ausente, porque um valor inventado viraria uma evidência falsa.
+
+| Ausência | Quantidade | Tratamento |
+|---|---|---|
+| Avaliação sem título nem comentário (ou só com pontuação depois da limpeza) | 56.159 das 98.410 únicas | Fica fora da base: não há texto para servir de evidência (D1) |
+| Sem título | 30.822 dos 42.251 documentos | O documento é só o comentário (D3) |
+| Sem comentário | 1.733 documentos | O documento é só o título (D1) |
+| Sem data de entrega ao cliente (pedido enviado, indisponível, cancelado, faturado ou em processamento) | 1.869 documentos | Atraso e prazo ficam sem valor, e a situação vira "não entregue", nunca "no prazo", porque não há como saber (D5) |
+| Item sem categoria no cadastro de produtos | 606 documentos | Categoria "sem_categoria" |
+| Pedido sem itens na tabela de itens | 510 documentos | Categoria, valor e frete ficam sem valor; o app mostra "sem categoria" |
+
+- **Efeito nos filtros:** uma avaliação sem categoria não aparece quando a pergunta filtra uma categoria, e aparece normalmente nas outras perguntas. Uma avaliação sem data de entrega só entra no filtro de entrega "não entregue".
+- **Alternativa descartada:** preencher a categoria pela mais comum do vendedor ou estimar a data de entrega pela média. Daria mais cobertura aos filtros, mas atribuiria a avaliações informações que a base não tem.
+
+## D22 — Perguntas sem evidência e contribuição dos metadados
+
+- **Problema:** o enunciado pede que o sistema reconheça três situações: pergunta fora do escopo, nenhuma avaliação relevante e evidências insuficientes. Só a primeira estava sendo avaliada. O desafio adicional também pede uma justificativa de como os metadados melhoram a recuperação, e não havia número para isso.
+- **Perguntas sem evidência:** o conjunto de teste ganhou 4 perguntas legítimas sobre a loja que a base não responde:
+  - "Os clientes elogiam o programa de cashback da loja?" e "O que os clientes dizem sobre pagar com Pix?": nenhuma avaliação cita cashback ou Pix, que nem existia entre 2016 e 2018.
+  - "Quais as reclamações dos clientes de Roraima sobre produtos de informática em 2016?" e "O que os clientes do Amapá reclamaram em 2016?": nenhuma avaliação atende a esses filtros.
+  - O certo é o sistema reconhecer o limite (recusar, marcar `sem_evidencia` ou não achar avaliações), e não responder como se houvesse evidência. Elas ficam fora da avaliação da busca, que mede só a precisão.
+- **Resultado:** 4 de 4. Nas duas de filtros vazios, a busca voltou sem avaliações e o app respondeu "Não encontrei avaliações com esses filtros", sem gerar texto. Nas de cashback e Pix, o Gemini recusou como fora do escopo. Isso é seguro, mas não é exatamente o caminho previsto, que seria buscar e marcar `sem_evidencia`.
+- **Contribuição dos metadados:** a avaliação da busca ganhou uma configuração que roda a busca padrão (híbrida + bge) ignorando os filtros. Nas 21 perguntas com filtro, a precisão@10 cai de 0,814 para 0,595, o acerto@1 de 0,810 para 0,429 e o MRR de 0,905 para 0,643. Parte disso vem do próprio critério, que exige a faixa de nota do filtro. Mas os resultados mostram o efeito real: sem o filtro de nota, "críticas à qualidade do material" traz avaliações nota 5 como "Material de qualidade.".
+- **Rodadas das respostas:** a segunda rodada (36 perguntas, depois dos exemplos por tema da D19) teve queda na fidelidade. A leitura dos exemplos gerados mostrou três problemas nos prompts, corrigidos antes da rodada final:
+  - "Quais avaliações sustentam a conclusão de que existem problemas recorrentes relacionados ao prazo de entrega?" era tratada como pergunta de frequência e recebia exemplos de vários temas. Agora pedidos de avaliações ou evidências passam pela busca com reranker.
+  - A resposta punha metadados entre aspas como se fossem fala do cliente ("entrega: atrasada"). O prompt agora restringe as aspas ao texto das avaliações.
+  - Rótulos internos da tabela de temas ("(reclamacao)") apareciam na resposta e foram retirados. O prompt também passou a proibir, de forma explícita, juntar numa afirmação avaliações que dizem coisas diferentes.
+
+| Métrica | Rodada da D18 (32 perguntas) | Segunda rodada (36) | Rodada final (36, prompts ajustados) |
+|---|---|---|---|
+| Fora do escopo recusadas | 6 de 6 | 6 de 6 | 6 de 6 |
+| Sem evidência com limite reconhecido | — | 4 de 4 | 4 de 4 |
+| Válidas recusadas por engano | 0 de 26 | 0 de 26 | 0 de 26 |
+| Filtros totalmente corretos | 88,5% | 84,6% | 80,8% |
+| Afirmações sustentadas | 115 de 117 | 101 de 110 | 123 de 124 |
+| Respostas sem nenhuma falha | 24 de 26 | 18 de 26 | 25 de 26 |
+| Citações inválidas | 0 | 0 | 0 |
+
+- **Por que os números variam:** o Gemini gera respostas um pouco diferentes a cada rodada (temperatura 0,2), e o juiz também é um modelo. As afirmações reprovadas na segunda rodada eram do mesmo tipo da D18: agrupar várias citações numa afirmação que só parte delas sustenta. Exemplo: "produtos entregues em local incorreto [10]", quando a avaliação 10 reclama de ter de buscar no correio. A melhora da rodada final coincide com a regra explícita contra esse agrupamento, mas com tão poucas rodadas não dá para separar o efeito do prompt da variação natural. A única afirmação reprovada na rodada final citava a avaliação errada para a sugestão de "frete único". Os filtros oscilam entre 80% e 88%, sempre por filtros não aplicados (nota em perguntas sobre produto errado ou entrega incompleta, entrega em "Como os clientes reagem quando a entrega atrasa?"), com uma exceção: em "Quais clientes reclamam que nunca receberam o pedido?", o modelo aplicou o filtro de entrega "não entregue", que a regra da D18 pede para evitar em reclamações. Os números da rodada final são os que valem para a entrega.
+- **Erro 503 do Gemini:** nas 36 perguntas da rodada final, todas as falhas temporárias do servidor foram resolvidas pelas novas tentativas automáticas (D16), e nenhuma pergunta ficou sem resposta.
